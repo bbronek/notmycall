@@ -1,0 +1,14 @@
+# Everyone on the core team reviews what no other rule claims.
+*                  @priya @jordan
+
+*.ts               @sam            # TypeScript sources
+*.sql              data@example.com
+*.md               @acme/docs-team
+/build/logs/       @oskar
+/docs/             @sam
+docs/*             data@example.com
+apps/              @jordan
+/scripts/          @oskar @priya
+**/fixtures        @oskar
+/apps/             @jordan
+/apps/legacy

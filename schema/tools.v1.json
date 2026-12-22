@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/bbronek/notmycall/main/schema/tools.v1.json",
+  "title": "MCP tool inputs",
+  "$defs": {
+    "find_decision": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "topic"
+      ]
+    },
+    "who_decides": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ask_decider": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommendation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "context": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "fyi",
+            "can-wait",
+            "blocking",
+            "urgent"
+          ]
+        },
+        "why_urgent": {
+          "type": "string"
+        },
+        "confirm_new": {
+          "type": "boolean"
+        },
+        "supersedes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "question"
+      ]
+    },
+    "check_decision": {
+      "type": "object",
+      "properties": {
+        "ticket": {
+          "type": "string"
+        },
+        "wait_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "resolve": {
+          "type": "boolean"
+        }
+      }
+    },
+    "record_decision": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "said_by": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context": {
+          "type": "string"
+        },
+        "confirm_new": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question",
+        "decision"
+      ]
+    }
+  }
+}

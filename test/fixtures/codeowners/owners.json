@@ -1,0 +1,12 @@
+{
+  "README.md": ["@acme/docs-team"],
+  "src/index.ts": ["@sam"],
+  "docs/guide.md": ["data@example.com"],
+  "docs/api/errors.md": ["@sam"],
+  "packages/web/apps/main.ts": ["@jordan"],
+  "apps/legacy/server.ts": [],
+  "build/logs/2026/out.txt": ["@oskar"],
+  "src/build/logs/out.txt": ["@priya", "@jordan"],
+  "test/fixtures/users.sql": ["@oskar"],
+  "scripts/db/seed.sql": ["@oskar", "@priya"]
+}

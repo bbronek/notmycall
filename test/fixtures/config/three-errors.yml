@@ -1,0 +1,41 @@
+# NOTMYCALL.yml: who makes the call
+version: 1
+
+people:
+  priya:
+    name: Priya Patel
+    email: priya@example.com    # matches git config user.email on her machine
+    role: product              # or roles: [product, design]
+    slack: U012ABCDEF
+  sam:
+    role: product
+    slack: U078MNOPQR
+  alex:
+    role: tech-lead
+    slack: U045GHIJKL
+
+areas:                         # ownership: who decides about a part of the product
+  - name: checkout
+    paths: ["app/checkout/**", "app/models/order*.rb"]
+    owner: priya
+  - name: search
+    paths: ["app/search/**"]
+    owner: samm
+
+roles:                         # authority: who decides a kind of question, anywhere in the code
+  product:   [scope, ux, copy, pricing]
+  tech-lead: [architecture, db-schema, dependencies, security]
+
+default: alex                  # decides what nothing else claims
+
+priorities:                    # optional overrides of the defaults
+  blocking: { wait: 45 }
+  urgent:   { wait: 45s }
+
+fallback:                      # when nobody answers a blocking or urgent question
+  mode: assume                 # proceed on the recommendation, recorded as assumed; or: wait
+  after: 24h
+  never_assume: [security, pricing, db-schema]   # these kinds wait for a person, however long
+
+limits:
+  allow_urgent: yes

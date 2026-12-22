@@ -1,0 +1,45 @@
+version: 1
+
+people:
+  priya:
+    name: Priya Patel
+    email: priya@example.com
+    role: product
+    slack: U012ABCDEF
+  sam:
+    role: product
+    slack: U078MNOPQR
+  alex:
+    role: tech-lead
+    slack: U045GHIJKL
+
+areas:
+  - name: checkout
+    paths: ["app/checkout/**", "app/models/order*.rb"]
+    owner: priya
+  - name: search
+    paths: ["app/search/**"]
+    owner: sam
+
+roles:
+  product:   [scope, ux, copy, pricing]
+  tech-lead: [architecture, db-schema, dependencies, security]
+
+default: alex
+
+notify:
+  via: slack
+  slack:
+    channel: C0123456789
+
+priorities:
+  blocking: { wait: 45s }
+  urgent:   { wait: 45s }
+
+fallback:
+  mode: assume
+  after: 24h
+  never_assume: [security, pricing, db-schema]
+
+limits:
+  allow_urgent: true

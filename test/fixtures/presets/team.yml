@@ -1,0 +1,11 @@
+version: 1
+
+people:
+  priya: { name: Priya, role: product }
+  alex: { name: Alex, role: tech-lead }
+
+roles:
+  product: [scope, ux, copy]
+  tech-lead: [architecture, dependencies]
+
+default: priya

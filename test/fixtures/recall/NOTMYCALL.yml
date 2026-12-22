@@ -1,0 +1,46 @@
+version: 1
+
+people:
+  priya:
+    role: product
+  sam:
+    role: product
+  jordan:
+    role: product
+  alex:
+    role: tech-lead
+  taylor:
+    role: security
+
+areas:
+  - name: checkout
+    paths: ["app/checkout/**", "app/models/order*.rb"]
+    owner: priya
+  - name: accounts
+    paths: ["app/accounts/**", "app/models/user.rb"]
+    owner: sam
+  - name: search
+    paths: ["app/search/**"]
+    owner: sam
+  - name: catalog
+    paths: ["app/catalog/**", "app/models/product*.rb"]
+    owner: priya
+  - name: billing
+    paths: ["app/billing/**", "app/models/invoice*.rb"]
+    owner: jordan
+  - name: notifications
+    paths: ["app/notifications/**", "app/mailers/**"]
+    owner: sam
+  - name: api
+    paths: ["app/api/**", "docs/openapi.yml"]
+    owner: alex
+  - name: infra
+    paths: ["config/**", "Dockerfile", ".ruby-version"]
+    owner: alex
+
+roles:
+  product: [scope, ux, copy, pricing]
+  tech-lead: [architecture, db-schema, dependencies, api, infrastructure]
+  security: [security, privacy]
+
+default: alex

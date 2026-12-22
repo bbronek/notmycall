@@ -1,0 +1,85 @@
+[
+  {
+    "name": "takes the slug from the title when there is one",
+    "question": "Should guests be able to check out without an account?",
+    "title": "Guest checkout",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-guest-checkout"
+  },
+  {
+    "name": "keeps up to six significant words of the question when there is no title",
+    "question": "Should guests be able to check out without an account?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-guests-able-check-out-without-account"
+  },
+  {
+    "name": "stops at six significant words",
+    "question": "Which queue, retry policy, dead letter topic and alerting threshold do we use for webhooks?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-queue-retry-policy-dead-letter-topic"
+  },
+  {
+    "name": "keeps every word of the title, small ones too",
+    "question": "Do we cache the price list?",
+    "title": "Use of the cache",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-use-of-the-cache"
+  },
+  {
+    "name": "folds letters to ASCII",
+    "question": "Czy włączyć płatności BLIK w koszyku?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-czy-wlaczyc-platnosci-blik-w-koszyku"
+  },
+  {
+    "name": "folds letters that have no accent to strip",
+    "question": "Straße, Ærø or Łódź for the first warehouse?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-strasse-aero-lodz-first-warehouse"
+  },
+  {
+    "name": "writes decision when no word is left",
+    "question": "Should we, or should we not?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-decision"
+  },
+  {
+    "name": "keeps the slug to 50 characters, and drops a word that does not fit",
+    "question": "Internationalisation, localisation and accessibility requirements overview?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-internationalisation-localisation-accessibility"
+  },
+  {
+    "name": "cuts a single long word to 50 characters",
+    "question": "Pneumonoultramicroscopicsilicovolcanoconiosisandmoreandmore?",
+    "at": "2026-01-12T10:09:41Z",
+    "id": "2026-01-12-pneumonoultramicroscopicsilicovolcanoconiosisandmo"
+  },
+  {
+    "name": "dates the id by UTC, not by the local time of asking",
+    "question": "Ship the release tonight?",
+    "at": "2026-01-12T23:30:00-02:00",
+    "id": "2026-01-13-ship-release-tonight"
+  },
+  {
+    "name": "appends -2 when the id is taken",
+    "question": "Should guests be able to check out without an account?",
+    "title": "Guest checkout",
+    "at": "2026-01-12T10:09:41Z",
+    "taken": [
+      "2026-01-12-guest-checkout"
+    ],
+    "id": "2026-01-12-guest-checkout-2"
+  },
+  {
+    "name": "appends -3 when -2 is taken too",
+    "question": "Should guests be able to check out without an account?",
+    "title": "Guest checkout",
+    "at": "2026-01-12T10:09:41Z",
+    "taken": [
+      "2026-01-12-guest-checkout",
+      "2026-01-12-guest-checkout-2"
+    ],
+    "id": "2026-01-12-guest-checkout-3"
+  }
+]

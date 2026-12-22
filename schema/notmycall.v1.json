@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/bbronek/notmycall/main/schema/notmycall.v1.json",
+  "title": "NOTMYCALL.yml",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "people": {
+      "type": "object",
+      "propertyNames": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          {
+            "pattern": "^x-"
+          }
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "slack": {
+            "type": "string"
+          },
+          "github": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "agents": {
+      "type": "object",
+      "propertyNames": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          {
+            "pattern": "^x-"
+          }
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "roles": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "confidence_min": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "max_priority": {
+            "type": "string",
+            "enum": [
+              "fyi",
+              "can-wait",
+              "blocking",
+              "urgent"
+            ]
+          },
+          "answer_within": {
+            "type": "string",
+            "pattern": "^(\\d+)([smhd])$"
+          },
+          "timeout": {
+            "type": "string",
+            "pattern": "^(\\d+)([smhd])$"
+          },
+          "max_open": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "max_per_day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "owner",
+          "roles"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "paths": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "owner": {
+            "type": "string"
+          },
+          "require_decision": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "paths",
+          "owner"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "default": {
+      "type": "string"
+    },
+    "notify": {
+      "type": "object",
+      "properties": {
+        "via": {
+          "type": "string",
+          "enum": [
+            "local",
+            "slack"
+          ]
+        },
+        "slack": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "pattern": "^[CG][A-Z0-9]+$"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "priorities": {
+      "type": "object",
+      "properties": {
+        "fyi": {
+          "type": "object",
+          "properties": {
+            "wait": {
+              "type": "string",
+              "pattern": "^(\\d+)([smhd])$"
+            },
+            "file": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        },
+        "can-wait": {
+          "type": "object",
+          "properties": {
+            "wait": {
+              "type": "string",
+              "pattern": "^(\\d+)([smhd])$"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        },
+        "blocking": {
+          "type": "object",
+          "properties": {
+            "wait": {
+              "type": "string",
+              "pattern": "^(\\d+)([smhd])$"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        },
+        "urgent": {
+          "type": "object",
+          "properties": {
+            "wait": {
+              "type": "string",
+              "pattern": "^(\\d+)([smhd])$"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "assume",
+            "wait"
+          ]
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^(\\d+)([smhd])$"
+        },
+        "never_assume": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "open_per_decider": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "allow_urgent": {
+          "type": "boolean"
+        },
+        "people_only": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "area": {
+                "type": "string"
+              },
+              "paths": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "patternProperties": {
+              "^x-": {}
+            }
+          },
+          "people_only": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "match"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "properties": {
+        "require_decisions": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "decisions_dir": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "people",
+    "default"
+  ],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {}
+  }
+}

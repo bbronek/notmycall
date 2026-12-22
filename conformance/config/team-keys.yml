@@ -1,0 +1,21 @@
+version: 1
+x-owner: platform-team
+
+people:
+  priya:
+    role: product
+    x-timezone: Europe/Warsaw
+
+areas:
+  - name: checkout
+    paths: ["app/checkout/**"]
+    owner: priya
+    x-jira: SHOP
+
+roles:
+  product: [scope]
+
+default: priya
+
+priorities:
+  blocking: { wait: 45s, x-reason: faster than the default }

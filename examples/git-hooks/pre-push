@@ -1,0 +1,4 @@
+#!/bin/sh
+# Copy this file to .git/hooks/pre-push, run chmod +x on it outside Windows, and put your base branch in place of origin/main.
+notmycall diff origin/main... --waiting
+exit 0

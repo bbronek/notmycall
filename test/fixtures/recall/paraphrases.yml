@@ -1,0 +1,149 @@
+- question: Do shoppers have to register before they can place an order?
+  kind: scope
+  paths: [app/checkout/checkout_controller.rb]
+  finds: 2026-11-03-guest-checkout
+
+- question: When a basket is left untouched, after how many days do we clear it?
+  kind: scope
+  paths: [app/jobs/expire_carts.rb]
+  finds: 2026-11-10-cart-expiry
+
+- question: Is it allowed to apply two discount codes to the same purchase?
+  kind: pricing
+  paths: [app/checkout/coupons.rb]
+  finds: 2026-12-01-coupon-stacking
+
+- question: Should we go with Stripe or Adyen for taking card payments?
+  kind: dependencies
+  paths: [app/checkout/payments.rb, Gemfile]
+  finds: 2026-09-14-payment-providers
+
+- question: How should the reference we show customers for each order look?
+  kind: ux
+  paths: [app/models/order.rb]
+  finds: 2026-10-02-order-number-format
+
+- question: Should business buyers be blocked from placing very small orders?
+  kind: pricing
+  paths: [app/checkout/validations.rb]
+  finds: 2027-01-05-minimum-order-value
+
+- question: How long must a password be, and do we require symbols or digits?
+  kind: security
+  paths: [app/accounts/registrations_controller.rb]
+  finds: 2026-06-11-password-rules
+
+- question: Should users be able to log in with their Google account?
+  kind: ux
+  paths: [app/accounts/sessions_controller.rb]
+  finds: 2026-07-01-social-login
+
+- question: If a customer closes their account, do we delete their past orders too?
+  kind: privacy
+  paths: [app/accounts/deletion.rb]
+  finds: 2026-07-22-account-deletion
+
+- question: Should admins be forced to use a second factor when signing in?
+  kind: security
+  paths: [app/admin/sessions_controller.rb]
+  finds: 2026-10-19-two-factor
+
+- question: Can a business invite colleagues to order under the same account?
+  kind: scope
+  paths: [app/accounts/invitations.rb]
+  finds: 2026-05-27-company-accounts
+
+- question: Do we need Elasticsearch, or is the database good enough for product search?
+  kind: architecture
+  paths: [app/search/index.rb]
+  finds: 2026-04-15-search-engine
+
+- question: Should a query with a misspelled product name still return matches?
+  kind: ux
+  paths: [app/search/query.rb]
+  finds: 2026-08-05-search-typo-tolerance
+
+- question: Should items that are sold out be hidden from search?
+  kind: scope
+  paths: [app/search/ranking.rb]
+  finds: 2026-10-27-search-out-of-stock
+
+- question: Are we allowed to log the terms customers type into the search box?
+  kind: privacy
+  paths: [app/search/query_log.rb]
+  finds: 2027-01-08-search-analytics
+
+- question: Should each size of a shirt be its own product row or a variant of one product?
+  kind: db-schema
+  paths: [db/migrate/20270115_add_sizes.rb]
+  finds: 2026-03-18-product-variants
+
+- question: Should the prices on product pages include tax?
+  kind: pricing
+  paths: [app/catalog/views/product.html.erb]
+  finds: 2026-06-30-price-display-vat
+
+- question: Can anyone leave a rating on a product, or only people who bought it?
+  kind: scope
+  paths: [app/catalog/ratings.rb]
+  finds: 2026-09-02-product-reviews
+
+- question: Do we tell shoppers how many units are left?
+  kind: ux
+  paths: [app/catalog/views/product.html.erb]
+  finds: 2027-01-11-stock-display
+
+- question: Can invoice numbers skip values when a draft is deleted?
+  kind: scope
+  paths: [app/billing/invoice_numbers.rb]
+  finds: 2026-04-02-invoice-numbering
+
+- question: How long after delivery can someone return an item for their money back?
+  kind: scope
+  paths: [app/billing/returns.rb]
+  finds: 2026-08-27-refund-window
+
+- question: Do we let companies pay 30 days after the invoice instead of upfront?
+  kind: pricing
+  paths: [app/billing/payment_terms.rb]
+  finds: 2026-10-12-payment-terms
+
+- question: When a card is declined, should we try charging it again?
+  kind: scope
+  paths: [app/billing/charges.rb]
+  finds: 2026-12-03-failed-payment-retries
+
+- question: Which service should deliver order confirmation emails, SendGrid or Postmark?
+  kind: dependencies
+  paths: [app/mailers/order_mailer.rb]
+  finds: 2026-05-19-email-provider
+
+- question: Can the signup form pre-check the box for marketing emails?
+  kind: privacy
+  paths: [app/accounts/views/signup.html.erb]
+  finds: 2026-09-09-marketing-opt-in
+
+- question: Should emails go out in English or in the customer's language?
+  kind: copy
+  paths: [app/mailers/order_mailer.rb]
+  finds: 2026-11-05-email-language
+
+- question: How do we introduce breaking changes to the public API without breaking partners?
+  kind: api
+  paths: [app/api/routes.rb]
+  finds: 2026-04-28-api-versioning
+
+- question: How many requests may a partner make per minute before we throttle them?
+  kind: api
+  paths: [app/api/throttle.rb]
+  finds: 2026-08-31-api-rate-limits
+
+- question: Should partners get a callback when an order changes status?
+  kind: api
+  paths: [app/api/order_events.rb]
+  finds: 2026-11-30-webhooks
+
+- question: What is our retention for Postgres snapshots?
+  kind: infrastructure
+  paths: [config/backups.yml]
+  finds: 2026-07-29-database-backups

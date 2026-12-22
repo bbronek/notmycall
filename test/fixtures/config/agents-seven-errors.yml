@@ -1,0 +1,38 @@
+version: 1
+
+people:
+  priya: { role: founder }
+  alex: { role: tech-lead }
+  cto: { role: tech-lead }
+
+agents:
+  cto:
+    owner: alex
+    roles: [tech-lead]
+  pm:
+    roles: [product]
+  helper:
+    owner: pm
+    roles: [product]
+  release:
+    owner: alex
+    roles: [tech-lead]
+    run: ["node", "tools/release-agent.mjs"]
+    answer_within: 5m
+  support:
+    owner: priya
+    roles: [founder]
+    timeout: 30s
+
+roles:
+  founder: [pricing]
+  product: [scope]
+  tech-lead: [architecture]
+  legal: [licensing]
+
+default: priya
+
+policies:
+  - match: { kind: security }
+    people_only: true
+    priority_min: blocking

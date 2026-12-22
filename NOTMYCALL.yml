@@ -1,0 +1,8 @@
+# Who makes the call in this repo
+version: 1
+
+people:
+  bbronek: { name: bbronek }
+
+# Everything.
+default: bbronek

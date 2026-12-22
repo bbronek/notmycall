@@ -1,0 +1,19 @@
+version: 1
+
+people:
+  priya:
+    rol: product
+    team: payments
+    pager: 555-0100
+
+areas:
+  - name: checkout
+    path: ["app/checkout/**"]
+    paths: ["app/checkout/**"]
+    owner: priya
+
+default: priya
+
+priorities:
+  can-wait: { file: false }
+  blocking: { wiat: 45s }

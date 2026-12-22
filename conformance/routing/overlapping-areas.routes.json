@@ -1,0 +1,28 @@
+[
+  {
+    "name": "gives a tie to the later area in the file",
+    "paths": [
+      "app/models/order.rb"
+    ],
+    "route": {
+      "decider": "priya",
+      "area": "orders",
+      "role": null,
+      "matched_by": "area",
+      "because": "priya owns orders"
+    }
+  },
+  {
+    "name": "matches dotfiles with the area globs",
+    "paths": [
+      ".github/workflows/test.yml"
+    ],
+    "route": {
+      "decider": "alex",
+      "area": "ci",
+      "role": null,
+      "matched_by": "area",
+      "because": "alex owns ci"
+    }
+  }
+]

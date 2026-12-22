@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "notmycall": {
+      "command": "notmycall",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

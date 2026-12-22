@@ -1,0 +1,129 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { renderDecision } from '../../src/decisions.js';
+import { text } from '../../src/texts.js';
+import { decision } from '../history/decision.js';
+import { removeFolder } from '../remove-folder.js';
+import { buildPackage, cliRepo } from './binary.js';
+
+const fixture = (...path: string[]) => readFileSync(join(import.meta.dirname, '..', 'fixtures', ...path), 'utf8');
+
+const guestCheckout = fixture('decisions', '2027-01-12-guest-checkout.md');
+const searchEngine = renderDecision(decision('2027-01-15-search-engine', { question: 'Which search engine?' }));
+const guestEmail = renderDecision(decision('2027-01-20-guest-email', { question: 'Do guests leave an email?' }));
+
+const checkoutBlock =
+  '2027-01-12-guest-checkout   decided by priya on 2027-01-12\n' +
+  'Q: Should guests be able to check out without an account?\n' +
+  'A: No, account required.\n' +
+  'Note: B2B only, we need the VAT ID.\n';
+const guestEmailBlock =
+  '2027-01-20-guest-email   decided by priya on 2027-01-20\n' + 'Q: Do guests leave an email?\n' + 'A: Yes.\n';
+
+describe('notmycall why', { timeout: 30_000 }, () => {
+  const binary = buildPackage();
+  let repo: ReturnType<typeof cliRepo> | undefined;
+  let folder: string | undefined;
+
+  afterEach(() => {
+    repo?.remove();
+    if (folder) removeFolder(folder);
+    repo = folder = undefined;
+  });
+
+  function checkoutHistory() {
+    const made = cliRepo(fixture('config', 'example.yml'));
+    made.write('app/checkout/cart.rb', 'class Cart\nend\n');
+    made.write('decisions/2027/2027-01-12-guest-checkout.md', guestCheckout);
+    made.commit('Require an account at checkout');
+    made.write('app/search/index.rb', 'class Search\nend\n');
+    made.write('decisions/2027/2027-01-15-search-engine.md', searchEngine);
+    made.commit('Search with Postgres');
+    made.write('app/checkout/cart.rb', 'class Cart\n  GUEST_EMAIL = true\nend\n');
+    made.write('decisions/2027/2027-01-20-guest-email.md', guestEmail);
+    made.commit('Take an email from guests');
+    const line = (rev: string, ids: string) => {
+      const [sha = '', time = ''] = made.git('log', '-1', '--format=%H %at', rev).trim().split(' ');
+      const day = new Date(Number(time) * 1000).toISOString().slice(0, 10);
+      return `  ${sha.slice(0, 7)}  ${day}  Test  ${made.git('log', '-1', '--format=%s', rev).trim()}   (${ids})`;
+    };
+    return { made, line };
+  }
+
+  it('shows the decisions that cover a file, the commits behind its lines and the decisions they made', () => {
+    const { made, line } = checkoutHistory();
+    repo = made;
+
+    expect(binary.run(made.root, ['why', 'app/checkout/cart.rb'])).toEqual({
+      status: 0,
+      stdout:
+        `${text('cli.why_decisions', { path: 'app/checkout/cart.rb' })}\n\n${checkoutBlock}\n` +
+        `${text('cli.why_commits', { path: 'app/checkout/cart.rb' })}\n` +
+        `${line('HEAD', '2027-01-20-guest-email')}\n` +
+        `${line('HEAD~2', '2027-01-12-guest-checkout')}\n\n` +
+        `${text('cli.why_committed')}\n\n${guestEmailBlock}`,
+      stderr: '',
+    });
+  });
+
+  it('prints each path as JSON, and says when nothing covers a path or no commit changed it', () => {
+    const { made } = checkoutHistory();
+    repo = made;
+
+    expect(binary.run(made.root, ['why', 'app/search/new.rb']).stdout).toBe(
+      `${text('cli.why_none', { path: 'app/search/new.rb' })}\n\n` +
+        `${text('cli.why_no_commits', { path: 'app/search/new.rb' })}\n`,
+    );
+    const run = binary.run(made.root, ['why', 'app/checkout', 'app/search/new.rb', '--json']);
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual({
+      status: 'found',
+      paths: [
+        {
+          path: 'app/checkout',
+          decisions: [
+            expect.objectContaining({ id: '2027-01-12-guest-checkout', state: 'decided', decided_by: 'priya' }),
+          ],
+          commits: [
+            expect.objectContaining({ subject: 'Take an email from guests', decisions: ['2027-01-20-guest-email'] }),
+            expect.objectContaining({ subject: 'Require an account at checkout', author: 'Test' }),
+          ],
+          committed: [
+            expect.objectContaining({ id: '2027-01-20-guest-email', file: 'decisions/2027/2027-01-20-guest-email.md' }),
+          ],
+          git: true,
+        },
+        { path: 'app/search/new.rb', decisions: [], commits: [], committed: [], git: true },
+      ],
+      next: text('next.found'),
+    });
+  });
+
+  it('shows the note a person added under their answer, with control characters as text', () => {
+    folder = mkdtempSync(join(tmpdir(), 'notmycall-'));
+    mkdirSync(join(folder, 'decisions'));
+    const note = 'Business customers only.\nWe need the \u001b[31mVAT ID.';
+    const noted = decision('2027-01-12-guest-checkout', { question: 'Guest checkout?', paths: ['app/cart.rb'], note });
+    writeFileSync(join(folder, 'decisions', '2027-01-12-guest-checkout.md'), renderDecision(noted));
+
+    const block =
+      '2027-01-12-guest-checkout   decided by priya on 2027-01-12\n' +
+      'Q: Guest checkout?\nA: Yes.\nNote: Business customers only.\n     We need the \\u001b[31mVAT ID.\n';
+    expect(binary.run(folder, ['why', 'app/cart.rb']).stdout).toContain(`\n\n${block}\n`);
+    expect(binary.run(folder, ['log', '2027-01-12-guest-checkout']).stdout).toContain(block);
+  });
+
+  it('shows the decisions that cover a path in a folder outside git', () => {
+    folder = mkdtempSync(join(tmpdir(), 'notmycall-'));
+    mkdirSync(join(folder, 'decisions'));
+    writeFileSync(join(folder, 'decisions', '2027-01-12-guest-checkout.md'), guestCheckout);
+
+    expect(binary.run(folder, ['why', 'app/checkout'])).toEqual({
+      status: 0,
+      stdout: `${text('cli.why_decisions', { path: 'app/checkout' })}\n\n${checkoutBlock}\n${text('cli.why_no_git')}\n`,
+      stderr: '',
+    });
+  });
+});

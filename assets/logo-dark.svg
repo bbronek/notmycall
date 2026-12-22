@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="notmycall">
+  <style>
+    .eyes, .look, .owner, .tick { animation: 7s cubic-bezier(.3, 0, .1, 1) infinite; }
+    .eyes { animation-name: blink; transform-origin: 27px 35px; }
+    .look { animation-name: look; }
+    .owner { animation-name: decide; transform-origin: 50.5px 13.5px; }
+    .tick { animation-name: tick; opacity: 0; stroke-dasharray: 20; }
+    @keyframes look {
+      0%, 14% { transform: none; }
+      18%, 27% { transform: translate(-4.6px, 4.4px); }
+      31%, 40% { transform: translate(.2px, 4.6px); }
+      48%, 100% { transform: none; }
+    }
+    @keyframes blink {
+      0%, 41%, 46%, 90%, 95%, 100% { transform: none; }
+      43.5%, 92.5% { transform: scaleY(.08); }
+    }
+    @keyframes decide {
+      0%, 54%, 66%, 100% { transform: none; }
+      59% { transform: scale(1.12); }
+    }
+    @keyframes tick {
+      0%, 55% { opacity: 0; stroke-dashoffset: 20; }
+      56% { opacity: 1; stroke-dashoffset: 20; }
+      63%, 86% { opacity: 1; stroke-dashoffset: 0; }
+      90%, 100% { opacity: 0; stroke-dashoffset: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .eyes, .look, .owner, .tick { animation: none; }
+    }
+  </style>
+  <mask id="n" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><circle cx="50.5" cy="13.5" r="16.5"/></mask>
+  <path d="M17.5 10h21A15.5 15.5 0 0 1 54 25.5v12A15.5 15.5 0 0 1 38.5 53H25.2L8.6 62.3A3 3 0 0 1 4 59.7V25.5A15.5 15.5 0 0 1 17.5 10z" fill="#F4F6F8" mask="url(#n)"/>
+  <g class="eyes">
+    <g fill="#10151D"><circle cx="17.8" cy="35" r="8.1"/><circle cx="36" cy="35" r="8.1"/></g>
+    <g class="look" fill="#F4F6F8"><circle cx="20" cy="32.7" r="4"/><circle cx="38.2" cy="32.7" r="4"/></g>
+  </g>
+  <g class="owner">
+    <circle cx="50.5" cy="13.5" r="12" fill="#3DDC97"/>
+    <path class="tick" d="M45 13.8l3.9 3.9 7.2-7.9" fill="none" stroke="#10151D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

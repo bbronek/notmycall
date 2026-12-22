@@ -1,0 +1,39 @@
+version: 1
+
+people:
+  priya: { role: founder }
+  alex: { role: tech-lead }
+  cto: { role: tech-lead }
+
+agents:
+  cto:
+    owner: alex
+    roles: [tech-lead]
+  pm:
+    owner: priya
+    roles: [product]
+  helper:
+    owner: pm
+    roles: [design]
+  release:
+    owner: alex
+    roles: [tech-lead]
+    run: ["node", "tools/release-agent.mjs"]
+    timeout: 30s
+  support:
+    owner: priya
+    roles: [founder]
+    answer_within: 1h
+    timeout: 30s
+
+roles:
+  founder: [pricing]
+  product: [scope]
+  tech-lead: [architecture]
+
+areas:
+  - name: billing
+    paths: ["app/billing/**"]
+    owner: pm
+
+default: priya

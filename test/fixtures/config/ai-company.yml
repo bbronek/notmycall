@@ -1,0 +1,58 @@
+version: 1
+
+people:
+  priya: { name: Priya Patel, email: priya@example.com, role: founder }
+  alex: { name: Alex Kim, email: alex@example.com, role: tech-lead }
+
+agents:
+  cto:
+    name: CTO agent
+    owner: alex
+    roles: [tech-lead]
+  pm:
+    name: Product agent
+    owner: priya
+    roles: [product]
+    answer_within: 30m
+    max_priority: can-wait
+  release:
+    owner: alex
+    roles: [release]
+    run: ["node", "tools/release-agent.mjs"]
+    timeout: 30s
+  support:
+    owner: priya
+    roles: [support]
+    run: ["node", "tools/support-agent.mjs"]
+    confirm: false
+    confidence_min: 0.9
+    max_priority: can-wait
+    max_open: 2
+    max_per_day: 20
+
+areas:
+  - name: billing
+    paths: ["app/billing/**"]
+    owner: priya
+
+roles:
+  founder: [pricing, legal, privacy]
+  product: [scope, ux, copy]
+  tech-lead: [architecture, dependencies, db-schema, security]
+  release: [versioning]
+  support: [refunds]
+
+default: priya
+
+fallback:
+  never_assume: [security, pricing, legal, privacy, customer-data]
+
+limits:
+  open_per_decider: 3
+  people_only: [security, pricing, legal, privacy, customer-data]
+
+policies:
+  - match: { area: billing }
+    people_only: true
+  - match: { kind: refunds, paths: ["app/billing/refunds/**"] }
+    people_only: true

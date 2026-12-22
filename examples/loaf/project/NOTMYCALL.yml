@@ -1,0 +1,23 @@
+# Who makes the call at Loaf
+version: 1
+
+people:
+  priya:  { name: Priya,  email: priya@example.com,  role: product }
+  alex:   { name: Alex,   email: alex@example.com,   role: tech-lead }
+  sam:    { name: Sam,    email: sam@example.com }
+  jordan: { name: Jordan, email: jordan@example.com }
+
+# A part of the product. Its owner decides.
+areas:
+  - { name: refunds,  owner: priya,  paths: ["src/refunds/**"] }
+  - { name: pricing,  owner: priya,  paths: ["src/pricing/**"] }
+  - { name: delivery, owner: sam,    paths: ["src/delivery/**"] }
+  - { name: database, owner: jordan, paths: ["db/**"] }
+
+# A kind of question, wherever it comes up. The role decides.
+roles:
+  product:   [scope, ux, copy]
+  tech-lead: [architecture, dependencies, security]
+
+# Everything else.
+default: alex

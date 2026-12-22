@@ -1,0 +1,36 @@
+version: 1
+
+people:
+  priya:
+    role: product
+  Sam:
+    role: product
+
+areas:
+  - name: checkout
+    paths: ["app/checkout/**"]
+    owner: priya
+    require_decision: sometimes
+
+roles:
+  product: [scope, DB-Schema]
+
+default: [priya, Sam]
+
+notify:
+  via: pigeon
+
+priorities:
+  blocking: { wait: 45 }
+
+fallback:
+  mode: maybe
+
+limits:
+  open_per_decider: 0
+  allow_urgent: yes  # YAML 1.2 reads yes as text, not true
+
+ci:
+  require_decisions: always
+
+decisions_dir: ../shared

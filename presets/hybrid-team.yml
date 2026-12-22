@@ -1,0 +1,31 @@
+# Two people, each with an agent that answers first for their role. The person
+# with the role confirms or overturns what their agent answered.
+version: 1
+
+people:
+  priya: { name: Priya, role: product }
+  alex: { name: Alex, role: tech-lead }
+
+agents:
+  product-agent:
+    name: Product agent
+    owner: priya
+    roles: [product]
+  tech-agent:
+    name: Tech lead agent
+    owner: alex
+    roles: [tech-lead]
+
+roles:
+  product: [scope, ux, copy, pricing]
+  tech-lead: [architecture, dependencies, db-schema, security]
+
+default: priya
+
+fallback:
+  never_assume: [security, pricing, legal, privacy, customer-data]
+
+limits:
+  people_only: [security, pricing, legal, privacy, customer-data]
+
+# Replace priya and alex with the people on your team, then add an agent for each role you hand to one.

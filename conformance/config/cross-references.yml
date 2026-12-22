@@ -1,0 +1,25 @@
+version: 1
+
+people:
+  priya: { role: product }
+  sam: {}
+  alex: { role: tech-lead }
+
+areas:
+  - name: checkout
+    paths: ["app/checkout/**"]
+    owner: pryia
+  - name: checkout
+    paths: ["app/cart/**"]
+    owner: priya
+
+roles:
+  product: [scope, security]
+  tech-lead: [security]
+  design: [ux]
+
+default: taylor
+
+policies:
+  - match: { area: chekout }
+    people_only: true

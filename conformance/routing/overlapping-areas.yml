@@ -1,0 +1,19 @@
+version: 1
+
+people:
+  priya: {}
+  sam: {}
+  alex: {}
+
+areas:
+  - name: models
+    paths: ["app/models/**"]
+    owner: sam
+  - name: orders
+    paths: ["app/models/order*.rb"]
+    owner: priya
+  - name: ci
+    paths: ["**/*.yml"]
+    owner: alex
+
+default: alex

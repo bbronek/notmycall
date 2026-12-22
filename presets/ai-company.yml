@@ -1,0 +1,31 @@
+# One founder is accountable for every decision. Agents answer first for the
+# tech-lead and product roles, and the founder confirms or overturns each answer.
+version: 1
+
+people:
+  priya: { name: Priya, role: founder }
+
+agents:
+  cto:
+    name: CTO agent
+    owner: priya
+    roles: [tech-lead]
+  pm:
+    name: Product agent
+    owner: priya
+    roles: [product]
+
+roles:
+  founder: [pricing, legal, privacy, customer-data]
+  product: [scope, ux, copy]
+  tech-lead: [architecture, dependencies, db-schema, security]
+
+default: priya
+
+fallback:
+  never_assume: [security, pricing, legal, privacy, customer-data]
+
+limits:
+  people_only: [security, pricing, legal, privacy, customer-data]
+
+# Replace priya with your own name and key, then rename the agents and roles to fit your company.

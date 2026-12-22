@@ -1,0 +1,10 @@
+version: 1
+
+people:
+  priya: {}
+  alex: { slack: U045GHIJKL }
+
+default: priya
+
+notify:
+  via: slack

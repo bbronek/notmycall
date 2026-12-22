@@ -1,0 +1,451 @@
+- id: 2026-11-03-guest-checkout
+  question: Should guests be able to check out without an account?
+  decision: No, account required.
+  note: B2B only, we need the VAT ID.
+  decided_by: priya
+  decided_at: 2026-11-03T10:24:10Z
+  kind: scope
+  areas: [checkout]
+  paths: [app/checkout/cart.rb]
+
+- id: 2026-11-10-cart-expiry
+  question: How long should an abandoned cart keep its items?
+  decision: Thirty days, then the cart is emptied.
+  decided_by: priya
+  decided_at: 2026-11-10T14:02:00Z
+  kind: scope
+  areas: [checkout]
+  paths: [app/checkout/cart.rb, app/jobs/expire_carts.rb]
+
+- id: 2026-12-01-coupon-stacking
+  question: Can a customer combine more than one coupon on an order?
+  decision: One coupon per order.
+  decided_by: priya
+  decided_at: 2026-12-01T09:15:00Z
+  kind: pricing
+  areas: [checkout]
+  paths: [app/checkout/coupons.rb]
+
+- id: 2026-09-14-payment-providers
+  question: Which payment provider do we integrate first?
+  decision: Stripe, with Adyen later for EU invoices.
+  decided_by: alex
+  decided_at: 2026-09-14T11:40:00Z
+  kind: dependencies
+  areas: [checkout]
+  paths: [app/checkout/payments.rb, Gemfile]
+
+- id: 2026-10-02-order-number-format
+  question: What format do order numbers use?
+  decision: ACME- followed by the year and a six-digit sequence.
+  decided_by: priya
+  decided_at: 2026-10-02T08:30:00Z
+  kind: ux
+  areas: [checkout]
+  paths: [app/models/order.rb]
+
+- id: 2027-01-05-minimum-order-value
+  question: Is there a minimum order value?
+  decision: 50 EUR for B2B accounts, none for consumers.
+  decided_by: priya
+  decided_at: 2027-01-05T13:10:00Z
+  kind: pricing
+  areas: [checkout]
+  paths: [app/checkout/validations.rb]
+
+- id: 2026-08-20-shipping-cost-display
+  question: When do we show shipping costs in checkout?
+  decision: On the cart page, before the address step, estimated from the country.
+  decided_by: priya
+  decided_at: 2026-08-20T15:45:00Z
+  kind: ux
+  areas: [checkout]
+  paths: [app/checkout/views/cart.html.erb]
+
+- id: 2026-06-11-password-rules
+  question: What are the minimum password requirements?
+  decision: At least 12 characters, checked against known breached passwords, no composition rules.
+  decided_by: taylor
+  decided_at: 2026-06-11T10:00:00Z
+  kind: security
+  areas: [accounts]
+  paths: [app/accounts/passwords.rb]
+
+- id: 2026-07-01-social-login
+  question: Do we offer sign-in with Google or Apple?
+  decision: Google only for now.
+  decided_by: sam
+  decided_at: 2026-07-01T12:20:00Z
+  kind: scope
+  areas: [accounts]
+  paths: [app/accounts/sessions_controller.rb]
+
+- id: 2026-07-22-account-deletion
+  question: What happens to orders when a user deletes their account?
+  decision: Personal data is erased; orders are kept with the customer anonymised for tax records.
+  decided_by: taylor
+  decided_at: 2026-07-22T09:05:00Z
+  kind: privacy
+  areas: [accounts]
+  paths: [app/accounts/deletion.rb, app/models/user.rb]
+
+- id: 2026-09-30-session-length
+  question: How long does a login session last?
+  decision: Two weeks with remember me, otherwise until the browser closes.
+  decided_by: taylor
+  decided_at: 2026-09-30T16:30:00Z
+  kind: security
+  areas: [accounts]
+  paths: [app/accounts/sessions_controller.rb]
+
+- id: 2026-10-19-two-factor
+  question: Is two-factor authentication required?
+  decision: Optional for customers, required for admin users.
+  decided_by: taylor
+  decided_at: 2026-10-19T10:50:00Z
+  kind: security
+  areas: [accounts]
+  paths: [app/accounts/two_factor.rb]
+
+- id: 2026-12-08-email-change-confirmation
+  question: Must users confirm a new email address before it takes effect?
+  decision: Yes, by a link sent to the new address; the old address gets a notice.
+  decided_by: taylor
+  decided_at: 2026-12-08T14:00:00Z
+  kind: security
+  areas: [accounts]
+  paths: [app/accounts/email_changes.rb]
+
+- id: 2026-05-27-company-accounts
+  question: Can several people share one company account?
+  decision: Yes, with an owner who invites members by email.
+  decided_by: sam
+  decided_at: 2026-05-27T11:00:00Z
+  kind: scope
+  areas: [accounts]
+  paths: [app/accounts/companies.rb, app/models/user.rb]
+
+- id: 2026-04-15-search-engine
+  question: Which search engine do we use?
+  decision: Postgres full-text search until we pass a million rows.
+  note: We looked at Elasticsearch and Meilisearch. Both mean another service to run.
+  decided_by: alex
+  decided_at: 2026-04-15T10:30:00Z
+  kind: architecture
+  areas: [search]
+  paths: [app/search/index.rb]
+
+- id: 2026-08-05-search-typo-tolerance
+  question: Should search forgive spelling mistakes?
+  decision: Yes, using trigram similarity on product names.
+  decided_by: sam
+  decided_at: 2026-08-05T13:25:00Z
+  kind: ux
+  areas: [search]
+  paths: [app/search/query.rb]
+
+- id: 2026-10-27-search-out-of-stock
+  question: Do out-of-stock products appear in search results?
+  decision: Yes, ranked below items in stock and marked as unavailable.
+  decided_by: sam
+  decided_at: 2026-10-27T09:40:00Z
+  kind: scope
+  areas: [search]
+  paths: [app/search/ranking.rb]
+
+- id: 2026-11-24-search-results-per-page
+  question: How many results does a search page show?
+  decision: 24, with a load more button instead of page numbers.
+  decided_by: sam
+  decided_at: 2026-11-24T15:00:00Z
+  kind: ux
+  areas: [search]
+  paths: [app/search/views/results.html.erb]
+
+- id: 2027-01-08-search-analytics
+  question: Do we store what people search for?
+  decision: Yes, queries without user ids, kept for 90 days.
+  decided_by: taylor
+  decided_at: 2027-01-08T10:10:00Z
+  kind: privacy
+  areas: [search]
+  paths: [app/search/query_log.rb]
+
+- id: 2026-12-15-search-synonyms
+  question: Who maintains the list of search synonyms?
+  decision: The catalog team, in a YAML file reviewed like code.
+  decided_by: sam
+  decided_at: 2026-12-15T12:00:00Z
+  kind: scope
+  areas: [search]
+  paths: [app/search/synonyms.yml]
+
+- id: 2026-03-18-product-variants
+  question: How do we model sizes and colors of a product?
+  decision: As variants with their own SKU, price and stock under one product.
+  decided_by: alex
+  decided_at: 2026-03-18T10:00:00Z
+  kind: db-schema
+  areas: [catalog]
+  paths: [app/models/product_variant.rb, db/schema.rb]
+
+- id: 2026-05-06-product-images
+  question: How many images can a product have?
+  decision: Up to ten, the first one is the thumbnail.
+  decided_by: priya
+  decided_at: 2026-05-06T14:30:00Z
+  kind: scope
+  areas: [catalog]
+  paths: [app/catalog/images.rb]
+
+- id: 2026-06-30-price-display-vat
+  question: Do prices show VAT included?
+  decision: Included for consumers, excluded for signed-in business accounts.
+  decided_by: priya
+  decided_at: 2026-06-30T09:00:00Z
+  kind: pricing
+  areas: [catalog]
+  paths: [app/catalog/prices.rb]
+
+- id: 2026-09-02-product-reviews
+  question: Do we let customers review products?
+  decision: Yes, only verified buyers, moderated before they appear.
+  decided_by: priya
+  decided_at: 2026-09-02T11:15:00Z
+  kind: scope
+  areas: [catalog]
+  paths: [app/catalog/reviews.rb]
+
+- id: 2026-11-17-discontinued-products
+  question: What happens to the page of a discontinued product?
+  decision: It stays online, marked discontinued, with links to replacements.
+  decided_by: priya
+  decided_at: 2026-11-17T16:20:00Z
+  kind: ux
+  areas: [catalog]
+  paths: [app/catalog/products_controller.rb]
+
+- id: 2027-01-11-stock-display
+  question: Do we show exact stock levels?
+  decision: Only "low stock" below five items, never the exact number.
+  decided_by: priya
+  decided_at: 2027-01-11T10:45:00Z
+  kind: ux
+  areas: [catalog]
+  paths: [app/catalog/views/product.html.erb]
+
+- id: 2026-07-08-currency-support
+  question: Which currencies do we sell in?
+  decision: EUR and PLN, set by the shipping country.
+  decided_by: jordan
+  decided_at: 2026-07-08T13:00:00Z
+  kind: pricing
+  areas: [catalog]
+  paths: [app/catalog/prices.rb, app/models/order.rb]
+
+- id: 2026-04-02-invoice-numbering
+  question: How are invoices numbered?
+  decision: One gapless sequence per year, as Polish tax law requires.
+  decided_by: jordan
+  decided_at: 2026-04-02T09:30:00Z
+  kind: scope
+  areas: [billing]
+  paths: [app/billing/invoice_numbers.rb, app/models/invoice.rb]
+
+- id: 2026-06-03-invoice-pdf-library
+  question: Which library renders invoice PDFs?
+  decision: Prawn, already used for packing slips.
+  decided_by: alex
+  decided_at: 2026-06-03T15:10:00Z
+  kind: dependencies
+  areas: [billing]
+  paths: [app/billing/invoice_pdf.rb, Gemfile]
+
+- id: 2026-08-27-refund-window
+  question: How many days does a customer have to ask for a refund?
+  decision: 30 days from delivery, 14 for custom-made items.
+  decided_by: jordan
+  decided_at: 2026-08-27T10:20:00Z
+  kind: scope
+  areas: [billing]
+  paths: [app/billing/refunds.rb]
+
+- id: 2026-10-12-payment-terms
+  question: Can business customers pay by invoice later?
+  decision: Net 30 for approved companies, after a credit check.
+  decided_by: jordan
+  decided_at: 2026-10-12T11:30:00Z
+  kind: pricing
+  areas: [billing]
+  paths: [app/billing/payment_terms.rb]
+
+- id: 2026-12-03-failed-payment-retries
+  question: How often do we retry a failed card payment?
+  decision: Three times over seven days, then the order is canceled.
+  decided_by: jordan
+  decided_at: 2026-12-03T14:40:00Z
+  kind: scope
+  areas: [billing]
+  paths: [app/billing/retries.rb]
+
+- id: 2027-01-04-vat-validation
+  question: Do we check EU VAT numbers against VIES?
+  decision: Yes, at signup and on every invoice; if VIES is down we accept and check again later.
+  decided_by: alex
+  decided_at: 2027-01-04T09:50:00Z
+  kind: architecture
+  areas: [billing]
+  paths: [app/billing/vat.rb]
+
+- id: 2026-05-19-email-provider
+  question: Which email provider sends our transactional email?
+  decision: Postmark.
+  decided_by: alex
+  decided_at: 2026-05-19T10:00:00Z
+  kind: dependencies
+  areas: [notifications]
+  paths: [app/mailers/application_mailer.rb]
+
+- id: 2026-07-15-order-confirmation-sms
+  question: Do we send an SMS when an order ships?
+  decision: No, email only; SMS costs too much for the value.
+  decided_by: sam
+  decided_at: 2026-07-15T12:30:00Z
+  kind: scope
+  areas: [notifications]
+  paths: [app/notifications/shipping.rb]
+
+- id: 2026-09-09-marketing-opt-in
+  question: Is the newsletter checkbox ticked by default at signup?
+  decision: No, it starts unticked, as GDPR requires.
+  decided_by: taylor
+  decided_at: 2026-09-09T09:20:00Z
+  kind: privacy
+  areas: [notifications]
+  paths: [app/accounts/views/signup.html.erb, app/notifications/newsletter.rb]
+
+- id: 2026-11-05-email-language
+  question: In which language do we send emails?
+  decision: The language the customer used at checkout, falling back to English.
+  decided_by: sam
+  decided_at: 2026-11-05T15:30:00Z
+  kind: copy
+  areas: [notifications]
+  paths: [app/mailers/order_mailer.rb]
+
+- id: 2026-12-17-back-in-stock-alerts
+  question: Can customers ask to be told when a product is back in stock?
+  decision: Yes, one email when stock returns, then the request is deleted.
+  decided_by: sam
+  decided_at: 2026-12-17T11:00:00Z
+  kind: scope
+  areas: [notifications]
+  paths: [app/notifications/back_in_stock.rb]
+
+- id: 2026-08-12-unsubscribe-link
+  question: Do transactional emails carry an unsubscribe link?
+  decision: No, only marketing emails; transactional ones link to notification settings.
+  decided_by: sam
+  decided_at: 2026-08-12T14:15:00Z
+  kind: copy
+  areas: [notifications]
+  paths: [app/mailers/layouts/email.html.erb]
+
+- id: 2026-04-28-api-versioning
+  question: How do we version the public API?
+  decision: In the URL path, /v1, with a year of support after a new version ships.
+  decided_by: alex
+  decided_at: 2026-04-28T10:40:00Z
+  kind: api
+  areas: [api]
+  paths: [app/api/routes.rb, docs/openapi.yml]
+
+- id: 2026-06-17-api-auth
+  question: How do partners authenticate to the API?
+  decision: OAuth client credentials, one client per partner.
+  decided_by: taylor
+  decided_at: 2026-06-17T13:30:00Z
+  kind: security
+  areas: [api]
+  paths: [app/api/auth.rb]
+
+- id: 2026-08-31-api-rate-limits
+  question: What rate limit does the API apply?
+  decision: 600 requests per minute per partner, with a Retry-After header.
+  decided_by: alex
+  decided_at: 2026-08-31T09:10:00Z
+  kind: api
+  areas: [api]
+  paths: [app/api/rate_limit.rb]
+
+- id: 2026-10-06-api-pagination
+  question: How does the API paginate lists?
+  decision: Cursor-based, with a next link, 100 items at most.
+  decided_by: alex
+  decided_at: 2026-10-06T11:20:00Z
+  kind: api
+  areas: [api]
+  paths: [app/api/pagination.rb, docs/openapi.yml]
+
+- id: 2026-11-30-webhooks
+  question: Do we send webhooks for order events?
+  decision: Yes, signed with HMAC SHA-256, retried with backoff for 24 hours.
+  decided_by: alex
+  decided_at: 2026-11-30T16:00:00Z
+  kind: api
+  areas: [api]
+  paths: [app/api/webhooks.rb]
+
+- id: 2026-12-22-api-field-naming
+  question: Do API fields use snake_case or camelCase?
+  decision: snake_case, matching the database.
+  decided_by: alex
+  decided_at: 2026-12-22T10:30:00Z
+  kind: api
+  areas: [api]
+  paths: [docs/openapi.yml]
+
+- id: 2026-03-09-hosting
+  question: Where do we host the application?
+  decision: Hetzner in Falkenstein, to keep data in the EU.
+  decided_by: alex
+  decided_at: 2026-03-09T09:00:00Z
+  kind: infrastructure
+  areas: [infra]
+  paths: [config/deploy.yml]
+
+- id: 2026-05-13-background-jobs
+  question: Which queue runs background jobs?
+  decision: Sidekiq on the Redis we already run.
+  decided_by: alex
+  decided_at: 2026-05-13T14:00:00Z
+  kind: dependencies
+  areas: [infra]
+  paths: [Gemfile, config/sidekiq.yml]
+
+- id: 2026-07-29-database-backups
+  question: How long do we keep database backups?
+  decision: Daily for 30 days and monthly for a year, encrypted offsite.
+  decided_by: alex
+  decided_at: 2026-07-29T10:15:00Z
+  kind: infrastructure
+  areas: [infra]
+  paths: [config/backups.yml]
+
+- id: 2026-10-23-error-tracking
+  question: Which service tracks errors?
+  decision: Self-hosted Sentry, so stack traces stay on our servers.
+  decided_by: alex
+  decided_at: 2026-10-23T12:45:00Z
+  kind: dependencies
+  areas: [infra]
+  paths: [Gemfile, config/initializers/sentry.rb]
+
+- id: 2026-12-10-ruby-upgrade
+  question: When do we upgrade to the next Ruby version?
+  decision: Within three months of its release, once the gems we depend on support it.
+  decided_by: alex
+  decided_at: 2026-12-10T09:30:00Z
+  kind: dependencies
+  areas: [infra]
+  paths: [.ruby-version, Gemfile]

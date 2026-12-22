@@ -1,0 +1,14 @@
+version: 1
+
+people:
+  priya:
+    language: pl
+
+default: priya
+
+settings: {}
+extends: ../NOTMYCALL.yml
+
+policies:
+  - match: { kind: security }
+    priority_min: blocking

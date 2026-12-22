@@ -1,0 +1,137 @@
+[
+  {
+    "name": "routes app/checkout/cart.rb about scope to priya",
+    "kind": "scope",
+    "paths": [
+      "app/checkout/cart.rb"
+    ],
+    "route": {
+      "decider": "priya",
+      "area": "checkout",
+      "role": "product",
+      "matched_by": "role+area",
+      "because": "product decides scope, and priya owns checkout"
+    }
+  },
+  {
+    "name": "routes app/search/query.rb about scope to sam",
+    "kind": "scope",
+    "paths": [
+      "app/search/query.rb"
+    ],
+    "route": {
+      "decider": "sam",
+      "area": "search",
+      "role": "product",
+      "matched_by": "role+area",
+      "because": "product decides scope, and sam owns search"
+    }
+  },
+  {
+    "name": "routes app/checkout/cart.rb about dependencies to alex",
+    "kind": "dependencies",
+    "paths": [
+      "app/checkout/cart.rb"
+    ],
+    "route": {
+      "decider": "alex",
+      "area": "checkout",
+      "role": "tech-lead",
+      "matched_by": "role",
+      "because": "tech-lead decides dependencies, wherever the code is"
+    }
+  },
+  {
+    "name": "routes app/checkout/cart.rb with no kind to priya",
+    "paths": [
+      "app/checkout/cart.rb"
+    ],
+    "route": {
+      "decider": "priya",
+      "area": "checkout",
+      "role": null,
+      "matched_by": "area",
+      "because": "priya owns checkout"
+    }
+  },
+  {
+    "name": "routes lib/tasks/cleanup.rake with no kind to alex",
+    "paths": [
+      "lib/tasks/cleanup.rake"
+    ],
+    "route": {
+      "decider": "alex",
+      "area": null,
+      "role": null,
+      "matched_by": "default",
+      "because": "nothing claims this, so it goes to the default"
+    }
+  },
+  {
+    "name": "routes pricing with no paths to priya",
+    "kind": "pricing",
+    "route": {
+      "decider": "priya",
+      "area": null,
+      "role": "product",
+      "matched_by": "role",
+      "because": "product decides pricing, and priya is first with that role"
+    }
+  },
+  {
+    "name": "lets the role decide wherever the code is when the area's owner does not hold it",
+    "kind": "security",
+    "paths": [
+      "app/search/index.rb"
+    ],
+    "route": {
+      "decider": "alex",
+      "area": "search",
+      "role": "tech-lead",
+      "matched_by": "role",
+      "because": "tech-lead decides security, wherever the code is"
+    }
+  },
+  {
+    "name": "says so when no role owns the kind",
+    "kind": "naming",
+    "paths": [
+      "app/checkout/cart.rb"
+    ],
+    "route": {
+      "decider": "priya",
+      "area": "checkout",
+      "role": null,
+      "matched_by": "area",
+      "because": "no role decides naming, and priya owns checkout"
+    }
+  },
+  {
+    "name": "picks the area that matches the most paths",
+    "paths": [
+      "app/checkout/cart.rb",
+      "app/search/query.rb",
+      "app/search/rank.rb"
+    ],
+    "route": {
+      "decider": "sam",
+      "area": "search",
+      "role": null,
+      "matched_by": "area",
+      "because": "sam owns search"
+    }
+  },
+  {
+    "name": "matches paths written with Windows separators",
+    "paths": [
+      "app\\checkout\\cart.rb"
+    ],
+    "route": {
+      "decider": "priya",
+      "area": "checkout",
+      "role": null,
+      "matched_by": "area",
+      "because": "priya owns checkout"
+    }
+  }
+]

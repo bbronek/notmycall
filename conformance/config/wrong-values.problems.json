@@ -1,0 +1,13 @@
+[
+  "/people/Sam",
+  "/areas/0/require_decision",
+  "/roles/product/1",
+  "/default",
+  "/notify/via",
+  "/priorities/blocking/wait",
+  "/fallback/mode",
+  "/limits/open_per_decider",
+  "/limits/allow_urgent",
+  "/ci/require_decisions",
+  "/decisions_dir"
+]

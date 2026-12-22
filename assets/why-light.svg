@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 506" role="img" aria-label="A line of code that refuses a refund while a loaf is baking. git blame says Alex wrote it. notmycall why says Priya decided it: no, the flour is used. We bake to order, so nobody else can buy it" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<style>
+.step, .eyes, .owner { animation: 5s ease-in-out infinite; }
+.step { animation-name: step; }
+.eyes { animation-name: blink; }
+.owner { animation-name: decide; }
+@keyframes step { 0%, 22%, 100% { transform: none; opacity: 1; } 8% { opacity: .25; } }
+@keyframes blink { 0%, 60%, 65%, 100% { transform: none; } 62.5% { transform: scaleY(.08); } }
+@keyframes decide { 0%, 14%, 28%, 100% { transform: none; } 20% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .step, .eyes, .owner { animation: none; } }
+</style>
+<path d="M650 10H746A50 50 0 0 1 796 60V80A50 50 0 0 1 746 130H686L617 168A11.5 11.5 0 0 1 600 157.5V60A50 50 0 0 1 650 10z" fill="#F7F8F6" stroke="#10151D" stroke-width="6" stroke-linejoin="round" transform="matrix(-1 0 0 1 1396 0)"/>
+<g class="eyes" style="transform-origin:697.9px 58px"><circle cx="664.0" cy="58" r="28" fill="#10151D"/><circle cx="658.4" cy="67.6" r="14" fill="#F7F8F6"/><circle cx="731.8" cy="58" r="28" fill="#10151D"/><circle cx="726.2" cy="67.6" r="14" fill="#F7F8F6"/></g>
+<rect x="10" y="102" width="820" height="88" rx="28" fill="#10151D"/>
+<text x="44" y="157" font-size="33" font-weight="600" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">return order.status !== <tspan fill='#FFCB57'>'baking'</tspan>;</text>
+<text x="44" y="80" font-size="25" font-weight="500" fill="#59636E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">src/refunds/policy.ts</text>
+<g fill="#0E9F6E"><circle class="step" cx="74.0" cy="204.0" r="4.5" style="animation-delay:9.00s"/><circle class="step" cx="74.0" cy="216.0" r="4.5" style="animation-delay:9.09s"/><circle class="step" cx="74.0" cy="228.0" r="4.5" style="animation-delay:9.18s"/><circle class="step" cx="74.0" cy="240.0" r="4.5" style="animation-delay:9.27s"/><circle class="step" cx="74.0" cy="252.0" r="4.5" style="animation-delay:9.36s"/></g>
+<g fill="#0E9F6E"><circle class="step" cx="392.0" cy="204.0" r="4.5" style="animation-delay:0.20s"/><circle class="step" cx="392.0" cy="216.0" r="4.5" style="animation-delay:0.29s"/><circle class="step" cx="392.0" cy="228.0" r="4.5" style="animation-delay:0.38s"/></g>
+<circle cx="74" cy="300" r="34" fill="none" stroke="#59636E" stroke-width="8"/>
+<text x="128" y="290" font-size="25" font-weight="500" fill="#59636E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">git blame</text>
+<text x="128" y="326" font-size="29" font-weight="600" fill="#59636E">Alex wrote it</text>
+<g class="owner" style="transform-origin:392px 300px"><circle cx="392" cy="300" r="60" fill="#0E9F6E"/><path d="M365.2 301.6l19.5 19.5 35.7 -38.9" fill="none" stroke="#FFFFFF" stroke-width="16.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="474" y="284" font-size="25" font-weight="500" fill="#1F2630" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">notmycall why</text>
+<text x="474" y="326" font-size="38" font-weight="700" fill="#1F2630">Priya decided it</text>
+<path d="M492 350H788L814 376V474A18 18 0 0 1 796 492H492A18 18 0 0 1 474 474V368A18 18 0 0 1 492 350z" fill="#FFCB57"/><path d="M788 350V366A10 10 0 0 0 798 376H814z" fill="#E0A52B"/>
+<text x="498" y="394" font-size="28" font-weight="700" fill="#10151D">No, the flour is used</text>
+<text x="498" y="432" font-size="24" font-weight="500" fill="#10151D">We bake to order, so</text>
+<text x="498" y="464" font-size="24" font-weight="500" fill="#10151D">nobody else can buy it.</text>
+</svg>

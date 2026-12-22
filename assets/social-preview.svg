@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" font-family="Inter, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="1280" height="640" fill="#FFCB57"/>
+<mask id="n" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="640"><path fill="#fff" d="M0 0h1280v640H0z"/><circle cx="1160" cy="112" r="104"/></mask>
+<path d="M174 76H1076A104 104 0 0 1 1180 180V416A104 104 0 0 1 1076 520H242L104 592A23 23 0 0 1 70 571V180A104 104 0 0 1 174 76z" fill="#10151D" mask="url(#n)"/>
+<circle cx="218" cy="196" r="66" fill="#FFFFFF"/><circle cx="241" cy="185" r="33" fill="#10151D"/><circle cx="376" cy="196" r="66" fill="#FFFFFF"/><circle cx="399" cy="185" r="33" fill="#10151D"/>
+<circle cx="1160" cy="112" r="78" fill="#0E9F6E"/><path d="M1126 114l24 24 45 -49" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+<g font-size="82" font-weight="700" letter-spacing="-2.4" fill="#FFFFFF"><text x="146" y="370">Your agents make</text><text x="146" y="464">decisions you never see.</text></g>
+<g fill="#10151D"><text x="270" y="600" font-size="48" font-weight="700" letter-spacing="-.8">notmycall</text><g font-size="29" font-weight="500" text-anchor="end"><text x="1180" y="570">Your agents ask the right person once.</text><text x="1180" y="608">Everyone remembers the answer.</text></g></g>
+</svg>

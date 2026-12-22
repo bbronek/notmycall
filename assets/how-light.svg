@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 442" role="img" aria-label="One agent asks. Priya decides once. Every other agent already knows the answer" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<style>
+.step, .eyes, .owner { animation: 5s ease-in-out infinite; }
+.step { animation-name: step; }
+.eyes { animation-name: blink; }
+.owner { animation-name: decide; }
+@keyframes step { 0%, 22%, 100% { transform: none; opacity: 1; } 8% { opacity: .25; } }
+@keyframes blink { 0%, 60%, 65%, 100% { transform: none; } 62.5% { transform: scaleY(.08); } }
+@keyframes decide { 0%, 14%, 28%, 100% { transform: none; } 20% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .step, .eyes, .owner { animation: none; } }
+</style>
+<path d="M64 122H214A54 54 0 0 1 268 176V252A54 54 0 0 1 214 306H96L27 344A11.5 11.5 0 0 1 10 333.5V176A54 54 0 0 1 64 122z" fill="#10151D"/>
+<g class="eyes" style="transform-origin:108.3px 180px"><circle cx="72.0" cy="180" r="30" fill="#FFFFFF"/><circle cx="83.4" cy="180.6" r="15" fill="#10151D"/><circle cx="144.6" cy="180" r="30" fill="#FFFFFF"/><circle cx="156.0" cy="180.6" r="15" fill="#10151D"/></g>
+<text x="42" y="248" font-size="26" font-weight="700" fill="#FFFFFF">How much is</text>
+<text x="42" y="282" font-size="26" font-weight="700" fill="#FFFFFF">the family plan?</text>
+<g fill="#0E9F6E"><circle class="step" cx="282.0" cy="214.0" r="4.5" style="animation-delay:0.00s"/><circle class="step" cx="296.0" cy="214.0" r="4.5" style="animation-delay:0.09s"/><circle class="step" cx="310.0" cy="214.0" r="4.5" style="animation-delay:0.18s"/></g>
+<text x="436" y="52" font-size="30" font-weight="700" fill="#1F2630" text-anchor="middle">Priya decides once</text>
+<path d="M350 290H510L540 320V416A18 18 0 0 1 522 434H350A18 18 0 0 1 332 416V308A18 18 0 0 1 350 290z" fill="#FFCB57"/><path d="M510 290V310A10 10 0 0 0 520 320H540z" fill="#E0A52B"/>
+<text x="436" y="386" font-size="50" font-weight="700" fill="#10151D" text-anchor="middle">14.90</text>
+<text x="436" y="418" font-size="26" font-weight="700" fill="#10151D" text-anchor="middle">a week</text>
+<g class="owner" style="transform-origin:436px 214px"><circle cx="436" cy="214" r="112" fill="#0E9F6E"/><path d="M386.1 217.0l36.3 36.3 66.6 -72.6" fill="none" stroke="#FFFFFF" stroke-width="30.3" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g fill="#0E9F6E"><circle class="step" cx="531.7" cy="132.0" r="4.5" style="animation-delay:0.75s"/><circle class="step" cx="547.1" cy="118.8" r="4.5" style="animation-delay:0.84s"/><circle class="step" cx="562.5" cy="105.6" r="4.5" style="animation-delay:0.93s"/><circle class="step" cx="577.9" cy="92.3" r="4.5" style="animation-delay:1.02s"/><circle class="step" cx="593.4" cy="79.1" r="4.5" style="animation-delay:1.11s"/></g>
+<path d="M645 14H789A38 38 0 0 1 827 52V88A38 38 0 0 1 789 126H658.6L617.2 148.8A6.9 6.9 0 0 1 607 142.5V52A38 38 0 0 1 645 14z" fill="#F7F8F6" stroke="#10151D" stroke-width="6" stroke-linejoin="round" transform="matrix(-1 0 0 1 1434 0)"/><path d="M634.0 58.8Q650.0 32.6 666.0 58.8M680.0 58.8Q696.0 32.6 711.9 58.8" fill="none" stroke="#10151D" stroke-width="6.5" stroke-linecap="round"/>
+<rect x="626" y="74" width="182" height="36" rx="9" fill="#3DDC97"/><text x="717" y="100" font-size="23" font-weight="700" fill="#10151D" text-anchor="middle">Already knows</text>
+<g fill="#0E9F6E"><circle class="step" cx="562.0" cy="214.0" r="4.5" style="animation-delay:0.75s"/><circle class="step" cx="576.0" cy="214.0" r="4.5" style="animation-delay:0.84s"/><circle class="step" cx="590.0" cy="214.0" r="4.5" style="animation-delay:0.93s"/></g>
+<path d="M642 158H792A38 38 0 0 1 830 196V232A38 38 0 0 1 792 270H655.6L614.2 292.8A6.9 6.9 0 0 1 604 286.5V196A38 38 0 0 1 642 158z" fill="#10151D" transform="matrix(-1 0 0 1 1434 0)"/><path d="M634.0 202.8Q650.0 176.6 666.0 202.8M680.0 202.8Q696.0 176.6 711.9 202.8" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+<rect x="626" y="218" width="182" height="36" rx="9" fill="#3DDC97"/><text x="717" y="244" font-size="23" font-weight="700" fill="#10151D" text-anchor="middle">Already knows</text>
+<g fill="#0E9F6E"><circle class="step" cx="531.7" cy="296.0" r="4.5" style="animation-delay:0.75s"/><circle class="step" cx="547.1" cy="309.2" r="4.5" style="animation-delay:0.84s"/><circle class="step" cx="562.5" cy="322.4" r="4.5" style="animation-delay:0.93s"/><circle class="step" cx="577.9" cy="335.7" r="4.5" style="animation-delay:1.02s"/><circle class="step" cx="593.4" cy="348.9" r="4.5" style="animation-delay:1.11s"/></g>
+<path d="M645 302H789A38 38 0 0 1 827 340V376A38 38 0 0 1 789 414H658.6L617.2 436.8A6.9 6.9 0 0 1 607 430.5V340A38 38 0 0 1 645 302z" fill="#F7F8F6" stroke="#10151D" stroke-width="6" stroke-linejoin="round" transform="matrix(-1 0 0 1 1434 0)"/><path d="M634.0 346.8Q650.0 320.6 666.0 346.8M680.0 346.8Q696.0 320.6 711.9 346.8" fill="none" stroke="#10151D" stroke-width="6.5" stroke-linecap="round"/>
+<rect x="626" y="362" width="182" height="36" rx="9" fill="#3DDC97"/><text x="717" y="388" font-size="23" font-weight="700" fill="#10151D" text-anchor="middle">Already knows</text>
+</svg>

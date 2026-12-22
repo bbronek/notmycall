@@ -1,0 +1,38 @@
+[
+  {
+    "id": "2025-11-03-guest-checkout",
+    "status": "superseded",
+    "question": "Should guests be able to check out without an account?",
+    "decision": "Yes, email only.",
+    "decided_by": "sam",
+    "decided_at": "2025-11-03T11:00:00Z",
+    "via": "inbox",
+    "kind": "scope",
+    "areas": [
+      "checkout"
+    ],
+    "priority": "can-wait",
+    "asked_by": "dev-1",
+    "asked_at": "2025-11-03T10:30:00Z",
+    "superseded_by": "2026-01-12-guest-checkout",
+    "file": "decisions/archive/2025.md"
+  },
+  {
+    "id": "2025-12-01-staging-banner",
+    "status": "assumed",
+    "title": "Staging banner",
+    "question": "Show a banner on the staging site?",
+    "decision": "Yes, a yellow bar at the top",
+    "decided_by": "agent",
+    "decided_at": "2025-12-01T14:00:00Z",
+    "via": "agent",
+    "areas": [
+      "web"
+    ],
+    "priority": "fyi",
+    "asked_by": "dev-2",
+    "asked_at": "2025-12-01T14:00:00Z",
+    "x-ticket": "OPS-7",
+    "file": "decisions/archive/2025.md"
+  }
+]

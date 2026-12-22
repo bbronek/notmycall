@@ -1,0 +1,12 @@
+[
+  {
+    "id": "search-engine",
+    "status": "decided",
+    "question": "Which search engine do we use?",
+    "decision": "Postgres full-text search until we pass a million rows.",
+    "decided_by": "unknown",
+    "decided_at": "2026-02-01T09:00:00.000Z",
+    "via": "file",
+    "file": "decisions/search-engine.md"
+  }
+]

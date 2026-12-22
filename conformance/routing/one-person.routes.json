@@ -1,0 +1,26 @@
+[
+  {
+    "name": "routes a question with no kind and no paths to the only person",
+    "route": {
+      "decider": "priya-patel",
+      "area": null,
+      "role": null,
+      "matched_by": "default",
+      "because": "nothing claims this, so it goes to the default"
+    }
+  },
+  {
+    "name": "routes a kind no role lists to the only person",
+    "kind": "scope",
+    "paths": [
+      "app/a.rb"
+    ],
+    "route": {
+      "decider": "priya-patel",
+      "area": null,
+      "role": null,
+      "matched_by": "default",
+      "because": "no role decides scope, and nothing claims this, so it goes to the default"
+    }
+  }
+]

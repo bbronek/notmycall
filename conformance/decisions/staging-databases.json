@@ -1,0 +1,12 @@
+[
+  {
+    "id": "staging-databases",
+    "status": "decided",
+    "question": "How many staging databases do we keep?",
+    "decision": "2",
+    "decided_by": "alex",
+    "decided_at": "2026-02-01T09:00:00.000Z",
+    "via": "file",
+    "file": "decisions/staging-databases.md"
+  }
+]

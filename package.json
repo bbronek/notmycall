@@ -1,0 +1,66 @@
+{
+  "name": "notmycall",
+  "version": "0.0.0",
+  "private": true,
+  "keywords": [
+    "ai-agents",
+    "coding-agents",
+    "mcp-server",
+    "claude-code",
+    "human-in-the-loop",
+    "codeowners",
+    "decision-log"
+  ],
+  "homepage": "https://github.com/bbronek/notmycall#readme",
+  "bugs": "https://github.com/bbronek/notmycall/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bbronek/notmycall.git"
+  },
+  "type": "module",
+  "bin": {
+    "notmycall": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema",
+    "presets",
+    "ui",
+    "AGENTS-INSTALL.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "npm run typecheck && npm test",
+    "check:commits": "node scripts/check-commits.ts",
+    "demo": "npm run --silent build && node examples/loaf/run.mjs",
+    "prepack": "npm run build",
+    "schema": "vitest run test/schema.test.ts --update",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "22.20.8",
+    "ajv": "8.20.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "@slack/web-api": "8.9.0",
+    "picomatch": "4.0.7",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

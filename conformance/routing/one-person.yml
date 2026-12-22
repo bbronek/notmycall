@@ -1,0 +1,7 @@
+version: 1
+
+people:
+  priya-patel:
+    name: Priya Patel
+
+default: priya-patel
