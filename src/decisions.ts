@@ -33,6 +33,7 @@ import type { Decision } from './types.js';
 import { isObject } from './values.js';
 
 const DATED = /^(\d{4})-(\d{2})-/;
+const YEAR = /^\d{4}/;
 const ARCHIVE_FILE = /^\d{4}\.md$/;
 const COMPACT_CLAIM = 'compact.claim';
 
@@ -195,6 +196,20 @@ function archiveRecords(path: string): Map<string, Record<string, unknown>> {
   return archivedRecords(frontmatterOf(readFileSync(path, 'utf8')));
 }
 
+interface Archive {
+  records: Map<string, Record<string, unknown>>;
+  unread: Record<string, unknown>[];
+}
+
+function archiveToRewrite(path: string, file: string): Archive {
+  if (!existsSync(path)) return { records: new Map(), unread: [] };
+  const fields = frontmatterOf(readFileSync(path, 'utf8'));
+  if (!Array.isArray(fields?.decisions)) throw new NotMyCallError(text('error.archive_unreadable', { file }));
+  const records = archivedRecords(fields);
+  const read = new Set(records.values());
+  return { records, unread: fields.decisions.filter((record) => !read.has(record)) };
+}
+
 function markdownFiles(dir: string): string[] {
   return existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.md') && !name.startsWith('.')) : [];
 }
@@ -343,6 +358,7 @@ export class DecisionLog {
   /**
    * Moves into the archive file of its year every superseded decision of this worktree, and every fyi decision
    * older than DEFAULTS.compact.fyiAgeMs that awaits nobody and has no open follow-up, and returns what it archived.
+   * A decision that no archive can hold stays: its name is not an id, or neither its name nor its date gives a year.
    * Each archive is written whole before the files it replaces are deleted. A file that changed meanwhile stays, and
    * so does a copy in the state directory that has moved further along, so the answer it holds wins over the record.
    */
@@ -354,7 +370,8 @@ export class DecisionLog {
         if ('archive' in own) continue;
         const { markdown, decision } = this.load(name, own) ?? {};
         if (markdown === undefined || decision === undefined || !compactable(decision, now)) continue;
-        const year = DATED.exec(name)?.[1] ?? decision.decidedAt.slice(0, 4);
+        const year = DATED.exec(name)?.[1] ?? YEAR.exec(decision.decidedAt)?.[0];
+        if (year === undefined || !ID_PATTERN.test(decision.id)) continue;
         years.set(year, [...(years.get(year) ?? []), { name, path: own.file, snapshot: markdown, decision }]);
       }
       return [...years].sort().flatMap(([year, moving]) => this.archive(year, moving));
@@ -391,9 +408,9 @@ export class DecisionLog {
   private archive(year: string, moving: Moving[]): Decision[] {
     const path = join(this.dir, DEFAULTS.compact.archiveDir, `${year}.md`);
     const file = this.file(path);
-    const records = existsSync(path) ? archiveRecords(path) : new Map<string, Record<string, unknown>>();
-    for (const { name, decision } of moving) records.set(name, toFields(decision));
-    this.saveArchive(path, records);
+    const archive = archiveToRewrite(path, file);
+    for (const { name, decision } of moving) archive.records.set(name, toFields(decision));
+    this.saveArchive(path, archive);
     return moving.map(({ name, path: own, snapshot, decision }) => {
       if (existsSync(own) && readFileSync(own, 'utf8') === snapshot) {
         rmSync(own, REMOVE);
@@ -407,8 +424,8 @@ export class DecisionLog {
     });
   }
 
-  private saveArchive(path: string, records: Map<string, Record<string, unknown>>): void {
-    if (records.size === 0) {
+  private saveArchive(path: string, { records, unread }: Archive): void {
+    if (records.size + unread.length === 0) {
       rmSync(path, REMOVE);
       return;
     }
@@ -417,7 +434,7 @@ export class DecisionLog {
     const archived = [...records]
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([name, record]) => ({ record, decision: toDecision(record, basename(name, '.md'), file, modified) }));
-    save(path, renderArchive(basename(path, '.md'), archived));
+    save(path, renderArchive(basename(path, '.md'), [...archived, ...unread.map((record) => ({ record }))]));
   }
 
   private saveCopy(name: string, content: string, exclusive = false): boolean {
@@ -429,9 +446,9 @@ export class DecisionLog {
     this.claim('', () => false);
     try {
       save(this.newFile(name), content);
-      const records = archiveRecords(archive);
-      records.delete(name);
-      this.saveArchive(archive, records);
+      const rest = archiveToRewrite(archive, this.file(archive));
+      rest.records.delete(name);
+      this.saveArchive(archive, rest);
     } finally {
       rmSync(join(this.stateDir, COMPACT_CLAIM), REMOVE);
     }

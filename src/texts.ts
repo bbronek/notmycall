@@ -419,6 +419,8 @@ export const TEXTS = {
   'error.answer_empty': 'Answer {id} with one of its option numbers or in your own words.',
   'error.answer_option': 'Question {id} has no option {option}. Answer with one of its numbers or in your own words.',
   'error.answer_person': "{person} cannot answer {id}: it is {decider}'s call.",
+  'error.archive_unreadable':
+    '{file} is not an archive that can be read. Fix its frontmatter, such as a merge conflict left in it, and try again.',
   'error.compact_claimed': 'Another compact holds {file}. Try again once it ends, or delete the file if none runs.',
   'error.decision_id': 'The decision id {id} is not valid. An id holds lower-case letters, digits and hyphens.',
   'error.decision_missing': 'There is no decision {id}: {file} is missing or is not a decision file.',

@@ -428,6 +428,51 @@ describe('DecisionLog', () => {
     expect(readFileSync(join(root, archive), 'utf8')).toBe(fixture('archive/2027.md'));
   });
 
+  it.each([
+    ['an id with other characters', '0001_Use_Redis.md', '2027-01-05T09:30:00Z'],
+    ['no year in its name or its date', 'queue.md', '24/11/2025'],
+  ])('leaves a decision with %s where it is, since no archive can hold it', (_, name, decidedAt) => {
+    const markdown =
+      '---\nstatus: superseded\nquestion: Which queue do we use?\ndecision: Redis\n' + `decided_at: ${decidedAt}\n---\n`;
+    handWrite(name, markdown);
+    const before = log.list();
+
+    expect(log.compact(COMPACTED)).toEqual([]);
+
+    expect(readFileSync(join(root, 'decisions', name), 'utf8')).toBe(markdown);
+    expect(log.list()).toEqual(before);
+  });
+
+  it('refuses to compact into an archive it cannot read, and leaves every file as it was', () => {
+    const conflict = fixture('archive/2027.md').replace('decisions:\n', '<<<<<<< HEAD\ndecisions:\n');
+    handWrite('archive/2027.md', conflict);
+    log.write(SEARCH_ENGINE);
+
+    expect(() => log.compact(COMPACTED)).toThrow(
+      new NotMyCallError(text('error.archive_unreadable', { file: 'decisions/archive/2027.md' })),
+    );
+
+    expect(readFileSync(join(root, 'decisions', 'archive', '2027.md'), 'utf8')).toBe(conflict);
+    expect(existsSync(join(root, decisionFile(SEARCH_ENGINE.id)))).toBe(true);
+  });
+
+  it('keeps an archived record that it cannot read as a decision when it writes the archive again', () => {
+    const unread = { id: '0001_Use_Redis', question: 'Which queue do we use?', decision: 'Redis' };
+    handWrite(
+      'archive/2027.md',
+      `---\narchive: 2027\ndecisions:\n  - id: ${unread.id}\n    question: ${unread.question}\n    decision: Redis\n---\n`,
+    );
+    log.write(SEARCH_ENGINE);
+    const archived = () =>
+      frontmatterOf(readFileSync(join(root, 'decisions', 'archive', '2027.md'), 'utf8')).decisions as unknown[];
+
+    log.compact(COMPACTED);
+    expect(archived()).toEqual([expect.objectContaining({ id: SEARCH_ENGINE.id }), unread]);
+
+    log.supersede(SEARCH_ENGINE.id, '2027-06-01-search-engine');
+    expect(archived()).toEqual([unread]);
+  });
+
   it('waits for another compact to finish, and takes over a claim it left behind', () => {
     log.write(SEARCH_ENGINE);
     const claim = join(state, 'compact.claim');
