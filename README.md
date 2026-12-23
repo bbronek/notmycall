@@ -109,6 +109,26 @@ Latest commits behind src/refunds/policy.ts:
 
 Your agent can run it too, before it "fixes" that line. [More about why](docs/history.md#see-why-the-code-is-the-way-it-is)
 
+## With your specs and ADRs
+
+A spec says what to build. An ADR (architecture decision record) keeps a big technical decision and the reasons for it. Neither settles everything, and an agent finds the gaps when it reaches them in the code. That is where notmycall comes in. It works next to your specs and ADRs and does not replace them.
+
+Say the spec of the family plan asks for a price and gives none. The agent asks Priya, who owns pricing. Her answer, 14.90 a week, becomes a file in `decisions/`, and the next agent finds it instead of asking her again. When the question names the spec as one of its paths, `why docs/specs/family-plan.md` shows the answer too.
+
+notmycall does not read specs or ADRs on its own, and it never writes an answer back into them. Copy it there yourself if it belongs there. To let agents find an ADR before they ask, put its question and decision at the top:
+
+```yaml
+---
+question: Where do we keep the job queue?
+decision: In Postgres, with no message broker
+decided_by: priya
+decided_at: 2026-03-02
+paths: [src/queue]
+---
+```
+
+Then keep the ADR in `decisions/`, or set `decisions_dir: docs/adr` in `NOTMYCALL.yml`, and new answers go there too. If the top already has a `status`, as in MADR, make it `decided`. [How notmycall compares](docs/status.md#how-it-compares)
+
 ## What else it does
 
 - **[A check before merge](docs/teams.md#check-decisions-before-merge).** Hold a pull request while one of its decisions waits for an answer.
