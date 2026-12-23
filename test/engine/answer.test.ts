@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { stateDir} from '../../src/state.js';
 import { text } from '../../src/texts.js';
 import { type AskRequest, NotMyCallError } from '../../src/types.js';
 import { removeFolder } from '../remove-folder.js';
-import { engineRepo, fakeClock, isolateFromGit, readDecision } from './repo.js';
+import { decisionFile, engineRepo, fakeClock, isolateFromGit, readDecision } from './repo.js';
 
 isolateFromGit();
 
@@ -113,6 +113,17 @@ describe('Engine.answer', () => {
     expect(written).not.toHaveProperty('chosen');
     expect(written?.overturned).toBe(overturned);
     expect(written?.followUp).toBe(overturned ? 'open' : undefined);
+  });
+
+  it('keeps the review date someone added to the assumption', async () => {
+    repo = engineRepo();
+    const id = await ask(guestCheckout);
+    const file = join(repo.root, decisionFile(id));
+    writeFileSync(file, readFileSync(file, 'utf8').replace('\nvia:', '\nreview_after: 2027-06-01\nvia:'));
+
+    await repo.engine(fakeClock(ANSWERED)).answer(id, { option: 0, by: ME });
+
+    expect(readDecision(repo.root, id)).toMatchObject({ status: 'decided', reviewAfter: '2027-06-01' });
   });
 
   it.each([

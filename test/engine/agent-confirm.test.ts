@@ -1,10 +1,10 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { stateDir } from '../../src/state.js';
 import { FakeSlack } from '../transports/fake-slack.js';
 import { ALEX, agentAnswer, agentInbox, ASKED, ID, peopleAndAgents, retries, SLACK } from './agents.js';
-import { engineRepo, fakeClock, isolateFromGit, readDecision } from './repo.js';
+import { decisionFile, engineRepo, fakeClock, isolateFromGit, readDecision } from './repo.js';
 
 isolateFromGit();
 
@@ -55,6 +55,18 @@ describe('Engine with an agent decider that answers', () => {
       askedBy: 'dev-1',
       askedAt: ASKED,
     });
+  });
+
+  it('keeps the review date someone added to the assumption of the asker', async () => {
+    setUp();
+    await engine(ASKED).ask(retries);
+    const file = join(repo.root, decisionFile(ID));
+    writeFileSync(file, readFileSync(file, 'utf8').replace('\nvia:', '\nreview_after: 2027-06-01\nvia:'));
+    await (await agentInbox(repo.root)).answer(ID, agentAnswer(ANSWERED));
+
+    await engine(LATER).sync();
+
+    expect(readDecision(repo.root, ID)).toMatchObject({ decidedBy: 'cto', reviewAfter: '2027-06-01' });
   });
 
   it('opens a follow-up for the asker when the agent decider chose another option than it recommended', async () => {

@@ -340,6 +340,7 @@ function decide(question: Asked, previous: Decision | undefined, given: Answer):
     customAnswer: custom ? true : undefined,
     assumed: unconfirmedAgentChoice(previous)?.chosen ?? previous?.assumed,
     timedOut: previous?.timedOut,
+    reviewAfter: previous?.reviewAfter,
     awaiting: undefined,
     ...overturns(previous, { chosen: answer.option, decision }),
     decidedBy: answer.by,
@@ -468,6 +469,7 @@ function agentAssumption(
     confidence: answer.confidence,
     model: answer.model,
     decidedAt: answer.at,
+    reviewAfter: previous?.reviewAfter,
   };
 }
 
