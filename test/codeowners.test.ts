@@ -116,6 +116,12 @@ describe('toConfig', () => {
     expect(config.people['alex-kim']?.name).toBe('Alex Kim');
   });
 
+  it('gives an owner whose handle starts with x- a key that is not one of the keys a team keeps for itself', () => {
+    const config = parseConfig(toConfig(parseCodeowners('* @x-ray\n/docs/ @sam'), undefined));
+    expect(config.default).toBe('xray');
+    expect(config.people.xray?.github).toBe('x-ray');
+  });
+
   it('gives two owners whose handles read alike a key each', () => {
     const config = parseConfig(toConfig(parseCodeowners('* @sam\n/docs/ sam@example.com'), undefined));
     expect(config.areas.map(({ owner }) => owner)).toEqual(['sam', 'sam-2']);

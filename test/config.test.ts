@@ -575,6 +575,7 @@ describe('soloConfig', () => {
     ['Priya Patel', 'priya-patel'],
     ['  José Núñez ', 'jose-nunez'],
     ["Alex O'Brien-Smith", 'alex-o-brien-smith'],
+    ['X Wang', 'xwang'],
   ])('keys %j as %s', (name, key) => {
     expect(Object.keys(soloConfig(name).people)).toEqual([key]);
   });

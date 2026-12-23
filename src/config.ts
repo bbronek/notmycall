@@ -42,6 +42,7 @@ const LATER_RELEASES = [
   ['extends'],
 ];
 
+const TEAM_KEY = /^x-/;
 const DURATION = /^(\d+)([smhd])$/;
 const UNIT_MS: Record<string, number> = { s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 };
 
@@ -240,15 +241,17 @@ export async function gitConfig(cwd: string, key: 'user.name' | 'user.email'): P
   }
 }
 
+export function keyFrom(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .replace(TEAM_KEY, 'x');
+}
+
 export function soloConfig(name?: string): Config {
   const fullName = name?.trim() ?? '';
-  const key =
-    fullName
-      .normalize('NFKD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || DEFAULTS.soloPerson;
+  const key = keyFrom(fullName.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')) || DEFAULTS.soloPerson;
   const person: Person = fullName === '' ? { key, roles: [] } : { key, name: fullName, roles: [] };
   return { ...structuredClone(DEFAULTS.config), people: { [key]: person }, default: key };
 }

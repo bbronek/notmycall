@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isNode } from 'yaml';
-import { soloConfig, startingDocument } from './config.js';
+import { keyFrom, soloConfig, startingDocument } from './config.js';
 import { text } from './texts.js';
 
 export interface CodeownersRule {
@@ -94,7 +94,7 @@ export function toConfig(rules: CodeownersRule[], fallback: string | undefined):
   for (const owner of rules.flatMap(({ owners }) => owners)) {
     if (keys.has(owner)) continue;
     const handle = owner.startsWith('@') ? owner.slice(1) : owner.split('@')[0]!;
-    const key = unique(handle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), taken);
+    const key = unique(keyFrom(handle), taken);
     keys.set(owner, key);
     people[key] = contact(owner);
   }
