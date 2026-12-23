@@ -80,6 +80,17 @@ describe('notmycall check', { timeout: 30_000 }, () => {
     expect(notmycall('check').stdout).toBe(`${text('cli.check_none')}\n`);
   });
 
+  it('shows an fyi note that has no file yet', () => {
+    repo = cliRepo('people:\n  alex: {}\ndefault: alex\npriorities:\n  fyi: { file: false }\n');
+    const id = ask(...guestCheckout, '--recommend', '1', '--priority', 'fyi');
+
+    expect(notmycall('check', id)).toEqual({
+      status: 0,
+      stdout: `Assumed: Yes, email only\n${text('cli.ask_noted', { id })}\n`,
+      stderr: '',
+    });
+  });
+
   it('prints the objects check_decision returns with --json', () => {
     repo = cliRepo();
     const id = ask(...guestCheckout);

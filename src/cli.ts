@@ -676,8 +676,9 @@ async function check(args: string[]): Promise<number> {
       return 0;
     }
     case 'assumed': {
-      const { decision, file } = result.decision;
-      print([text('cli.check_assumed', { decision }), text('next.recorded', { file: file! })]);
+      const { id, decision, file } = result.decision;
+      const recorded = file === undefined ? text('cli.ask_noted', { id }) : text('next.recorded', { file });
+      print([text('cli.check_assumed', { decision }), recorded]);
       return 0;
     }
     case 'decided': {
