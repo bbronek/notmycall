@@ -389,6 +389,29 @@
         "^x-": {}
       }
     },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "adrs": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "specs": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
     "decisions_dir": {
       "type": "string"
     }

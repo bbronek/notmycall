@@ -1,0 +1,11 @@
+version: 1
+
+people:
+  priya: {}
+
+default: priya
+
+sources:
+  adrs: [docs/adr/*.md, ../adr/*.md]
+  specs: []
+  wiki: [docs/wiki/*.md]

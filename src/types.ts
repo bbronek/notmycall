@@ -105,10 +105,20 @@ export interface Config {
   /** Absolute path of the file this was loaded from; undefined for the zero-config solo setup. */
   source?: string;
 
+  /** The team's own documents, which settle choices as decisions do; absent when the file names none. */
+  sources?: SourceGlobs;
   /** Agent deciders by key; absent when the file leaves agents out. */
   agents?: Record<string, AgentDecider>;
   policies: Policy[];
 }
+
+/** Globs relative to the repo root. A file that both match is an ADR. */
+export interface SourceGlobs {
+  adrs: string[];
+  specs: string[];
+}
+
+export type AdrState = 'accepted' | 'proposed' | 'superseded' | 'deprecated' | 'rejected' | 'unreadable';
 
 export interface RouteQuery {
   /** Kind of decision, e.g. "scope". Free-form; matched against `roles`. */

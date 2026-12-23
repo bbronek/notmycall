@@ -200,4 +200,40 @@ describe('notmycall init, doctor and validate', { timeout: 30_000 }, () => {
       stderr: '',
     });
   });
+
+  it('counts the ADRs and specs that sources names, and reports each one it cannot read', () => {
+    const adr = (status: string) => `---\nstatus: ${status}\n---\n\n# Queue\n\n## Decision Outcome\n\nPostgres.\n`;
+    repo = cliRepo(
+      'people:\n  alex: {}\ndefault: alex\ndecisions_dir: docs/decisions\n' +
+        'sources:\n  adrs: [docs/decisions/*.md]\n  specs: [specs/*.md]\n',
+    );
+    const none = text('cli.validate_sources_none', { file: 'NOTMYCALL.yml' });
+    expect(notmycall('validate').stdout).toBe(`NOTMYCALL.yml is valid.\n${none}\n`);
+
+    repo.write('docs/decisions/0001-queue.md', adr('accepted'));
+    repo.write('docs/decisions/search.md', '---\nquestion: Which search?\ndecision: Postgres\n---\n');
+    repo.write('specs/returns.md', '# Returns\n');
+    expect(notmycall('validate')).toEqual({
+      status: 0,
+      stdout: [
+        'NOTMYCALL.yml is valid.',
+        text('cli.validate_decisions_one', { dir: 'docs/decisions' }),
+        text('cli.validate_sources', { adrs: 1, specs: 1 }),
+        '',
+      ].join('\n'),
+      stderr: '',
+    });
+
+    repo.write('docs/decisions/0002-cache.md', adr('parked'));
+    expect(notmycall('validate')).toEqual({
+      status: 1,
+      stdout: [
+        'NOTMYCALL.yml is valid.',
+        `docs/decisions/0002-cache.md: ${text('sources.adr_status', { value: '"parked"' })}`,
+        text('cli.validate_sources_invalid', { file: 'NOTMYCALL.yml', bin: 'notmycall' }),
+        '',
+      ].join('\n'),
+      stderr: '',
+    });
+  });
 });

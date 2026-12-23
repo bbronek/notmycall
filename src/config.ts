@@ -9,7 +9,7 @@ import { DEFAULTS } from './defaults.js';
 import { CONFIG_FILE, ENV_PREFIX } from './names.js';
 import { KIND_PATTERN } from './record.js';
 import { text, type TextKey } from './texts.js';
-import { NotMyCallError, PRIORITIES, type AgentDecider, type Config, type Person } from './types.js';
+import { NotMyCallError, PRIORITIES, type AgentDecider, type Config, type Person, type SourceGlobs } from './types.js';
 import { isObject, posixPath } from './values.js';
 
 const CANDIDATES = ['', '.github', 'docs'].flatMap((dir) =>
@@ -38,7 +38,6 @@ const LATER_RELEASES = [
   ['priorities', 'aliases'],
   ['people', '*', 'language'],
   ['people', '*', 'brief'],
-  ['sources'],
   ['extends'],
 ];
 
@@ -62,6 +61,14 @@ const glob = z
   .refine((pattern) => (pattern.match(/\*+/g) ?? []).length <= MAX_WILDCARDS, {
     error: (issue) => text('config.glob_wildcards', { value: JSON.stringify(issue.input), max: MAX_WILDCARDS }),
   });
+const insideRepo = (path: string) => {
+  const segments = posixPath(path).split('/');
+  return win32.parse(path).root === '' && !path.startsWith('!') && !segments.includes('..');
+};
+const documents = z
+  .array(glob.refine(insideRepo, { error: quoting('config.invalid_source') }))
+  .min(1)
+  .optional();
 const duration = matching(DURATION, 'config.invalid_duration');
 
 const channel = matching(/^[CG][A-Z0-9]+$/, 'config.invalid_channel');
@@ -162,6 +169,7 @@ export const fileSchema = z.strictObject({
     .optional(),
   policies: z.array(policy).optional(),
   ci: z.strictObject({ require_decisions: z.boolean().optional() }).optional(),
+  sources: z.strictObject({ adrs: documents, specs: documents }).optional(),
   decisions_dir: z
     .string()
     .refine((dir) => win32.parse(dir).root === '' && posix.normalize(posixPath(dir)).split('/')[0] !== '..', {
@@ -610,8 +618,14 @@ function toConfig(file: ConfigFile, source: string | undefined): Config {
       file.decisions_dir === undefined
         ? defaults.decisionsDir
         : posix.normalize(posixPath(file.decisions_dir)).replace(/\/$/, ''),
+    ...(file.sources === undefined ? {} : { sources: toGlobs(file.sources) }),
     ...(source === undefined ? {} : { source }),
   };
+}
+
+function toGlobs({ adrs = [], specs = [] }: NonNullable<ConfigFile['sources']>): SourceGlobs {
+  const plain = (globs: string[]) => globs.map((pattern) => posixPath(pattern));
+  return { adrs: plain(adrs), specs: plain(specs) };
 }
 
 export function peopleOnlyKinds(config: Config): string[] {

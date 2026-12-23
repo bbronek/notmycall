@@ -208,7 +208,6 @@ describe('parseConfig', () => {
     ['notify.run', 'notify: { run: [./deliver.sh] }'],
     ['notify.via', 'notify: { via: command }'],
     ['priorities.aliases', 'priorities: { aliases: { low: fyi } }'],
-    ['sources', 'sources: {}'],
     ['extends', 'extends: [../org.yml]'],
   ])('refuses %s, which is reserved for a later version', (key, line) => {
     expect(problems(`${base}${line}\n`)).toEqual([
@@ -252,6 +251,22 @@ describe('parseConfig', () => {
   );
 
   const priya = 'people:\n  priya: {}\ndefault: priya\n';
+
+  it('reads the globs of ADRs and specs, and leaves sources out unless the file names some', () => {
+    const { sources } = parseConfig(`${priya}sources:\n  adrs: ['docs\\adr\\*.md']\n`);
+
+    expect(sources).toEqual({ adrs: ['docs/adr/*.md'], specs: [] });
+    expect(parseConfig(priya)).not.toHaveProperty('sources');
+  });
+
+  it.each(['../specs/*.md', '/etc/*.md', 'C:\\specs\\*.md', 'docs/../../specs/*.md', '!docs/*.md'])(
+    'refuses the source %j, which is no glob inside the repo',
+    (glob) => {
+      expect(problems(`${priya}sources:\n  specs: ['${glob}']\n`)).toEqual([
+        `sources.specs[0]: ${text('config.invalid_source', { value: JSON.stringify(glob) })}`,
+      ]);
+    },
+  );
 
   it('reads fyi notes that write no decision file, and leaves the setting out unless the file gives it', () => {
     const notes = parseConfig(`${priya}priorities:\n  fyi: { file: false }\n`);

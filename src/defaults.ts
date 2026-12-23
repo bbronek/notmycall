@@ -140,6 +140,9 @@ export const DEFAULTS = {
     requestTimeoutMs: 10 * SECOND,
   },
   soloPerson: 'me',
+  sources: {
+    maxBytes: 1024 * 1024,
+  },
   sync: {
     pollIntervalMs: 2 * SECOND,
     staleTicketMs: 14 * DAY,

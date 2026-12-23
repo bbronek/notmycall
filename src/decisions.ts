@@ -157,7 +157,7 @@ function keepDigits(record: unknown): void {
   }
 }
 
-function frontmatterOf(markdown: string): Record<string, unknown> | undefined {
+export function frontmatterOf(markdown: string): Record<string, unknown> | undefined {
   const [, yaml] = FRONTMATTER.exec(markdown) ?? [];
   if (yaml === undefined) return undefined;
   const document = parseDocument(yaml);

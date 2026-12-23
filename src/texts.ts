@@ -283,7 +283,7 @@ export const TEXTS = {
     'Setup\n' +
     '  init                  Write {config}, the agent rules and the MCP entry\n' +
     '  doctor                Check the setup\n' +
-    '  validate              Check {config} and the decision files\n' +
+    '  validate              Check {config}, the decision files and the sources\n' +
     '  who [<path>]          Who decides, and why\n' +
     '  trust                 Approve the commands {config} runs on this machine\n' +
     '  guide [<topic>]       How it all works\n' +
@@ -298,6 +298,9 @@ export const TEXTS = {
   'cli.validate_decisions': '{n} decision files in {dir} follow the schema.',
   'cli.validate_decisions_invalid': 'Fix these decision files, then run {bin} validate again.',
   'cli.validate_decisions_one': 'The decision file in {dir} follows the schema.',
+  'cli.validate_sources': 'Read as sources: {adrs} ADRs and {specs} specs.',
+  'cli.validate_sources_invalid': 'Fix these documents or change sources in {file}, then run {bin} validate again.',
+  'cli.validate_sources_none': 'sources in {file} matches no document.',
   'cli.validate_solo': 'There is no {file}, so {person} decides everything.',
   'cli.validate_valid': '{file} is valid.',
   'cli.who_route': '{person} decides, because {because}.',
@@ -343,6 +346,8 @@ export const TEXTS = {
   'config.invalid_path': '{value} is outside the repo. Use a relative path inside it, such as decisions.',
   'config.invalid_person_key':
     '{value} is not a person key. Use lower-case letters, digits, dashes and underscores, such as priya.',
+  'config.invalid_source':
+    '{value} is not a glob inside the repo. Write it from the repo root, such as docs/adr/*.md.',
   'config.later': 'reserved for a later version. Remove it.',
   'config.missing': 'required. Add it.',
   'config.missing_channel': 'required when notify.via is slack. Add the channel ID, such as C0123456789.',
@@ -748,6 +753,13 @@ export const TEXTS = {
     'There is no Slack token. Set {variable} to the bot token of your Slack app, in your shell and in the ' +
     'environment your agent starts the MCP server from.',
   'slack.urgent': 'Urgent because: {reason}',
+  'sources.adr_decision': 'has no Decision section with text. Add one, so that agents can follow it.',
+  'sources.adr_frontmatter': 'its frontmatter is not valid YAML, so its status is unknown. Fix it.',
+  'sources.adr_status':
+    'its status {value} is not one notmycall knows. Use accepted, proposed, rejected, deprecated or superseded.',
+  'sources.adr_title': 'has no title. Start it with a heading.',
+  'sources.outside': 'leads out of the repo, so it is not read.',
+  'sources.too_large': 'is larger than {max} KiB, so it is not read. Split it.',
   'tool.answer_question':
     'Answer a question from list_questions, once: an option number or text of at most 500 characters, your ' +
     'confidence from 0 to 1 and a one-sentence reason. Set escalate instead when you are unsure or it is not ' +
@@ -888,7 +900,7 @@ export const TEXTS = {
     '  --static <folder>     Write the page, read-only, as one file instead',
   'usage.validate':
     'Usage: {bin} validate\n\n' +
-    'Check {config} and the decision files.',
+    'Check {config}, the decision files, and the specs and ADRs that sources names.',
   'usage.who':
     'Usage: {bin} who [<path>...] [options]\n\n' +
     'Show who decides, and why. {bin} <path>... does the same.\n\n' +

@@ -57,6 +57,7 @@ import {
 } from './results.js';
 import { foundDecision } from './search.js';
 import { findSecret } from './secrets.js';
+import { readSources } from './sources.js';
 import { PRIVATE_DIR, readEvents, stateDir, TicketStore } from './state.js';
 import { text } from './texts.js';
 import { connectSlack, type SlackApi, TOKEN_VARIABLE } from './transports/slack.js';
@@ -1078,12 +1079,16 @@ async function markdownUnder(root: string, dir: string): Promise<string[]> {
   return found.sort();
 }
 
-async function decisionProblems(root: string, dir: string): Promise<{ files: number; problems: string[] }> {
+async function decisionProblems(
+  root: string,
+  dir: string,
+  documents: ReadonlySet<string>,
+): Promise<{ files: number; problems: string[] }> {
   const { checkDecisionFile } = await import('./schema.js');
   const problems: string[] = [];
   const owners = new Map<string, string>();
   let files = 0;
-  for (const file of await markdownUnder(root, dir)) {
+  for (const file of (await markdownUnder(root, dir)).filter((name) => !documents.has(name))) {
     const checked = checkDecisionFile(await readFile(join(root, file), 'utf8'));
     if (checked === undefined) continue;
     files++;
@@ -1214,13 +1219,25 @@ async function validate(args: string[]): Promise<number> {
     ...configWarnings(config),
   ];
   const dir = config.decisionsDir;
-  const { files, problems } = await decisionProblems(await repoRoot(cwd), dir);
-  if (problems.length > 0) {
-    print([...lines, ...problems, text('cli.validate_decisions_invalid', { bin: BIN })]);
+  const root = await repoRoot(cwd);
+  const sources = config.sources && readSources(root, config.sources);
+  const documents = new Set(sources?.documents.map(({ file: name }) => name));
+  const { files, problems } = await decisionProblems(root, dir, documents);
+  const unread = (sources?.problems ?? []).map(({ file, problem }) => printable(`${file}: ${problem}`));
+  if (problems.length > 0) problems.push(text('cli.validate_decisions_invalid', { bin: BIN }));
+  if (unread.length > 0) unread.push(text('cli.validate_sources_invalid', { file: config.source!, bin: BIN }));
+  if (problems.length + unread.length > 0) {
+    print([...lines, ...problems, ...unread]);
     return 1;
   }
   if (files === 1) lines.push(text('cli.validate_decisions_one', { dir }));
   if (files > 1) lines.push(text('cli.validate_decisions', { n: files, dir }));
+  if (sources !== undefined) {
+    const adrs = sources.documents.filter(({ source }) => source === 'adr').length;
+    const specs = sources.documents.length - adrs;
+    const read = text('cli.validate_sources', { adrs, specs });
+    lines.push(adrs + specs === 0 ? text('cli.validate_sources_none', { file: config.source! }) : read);
+  }
   print(lines);
   return 0;
 }

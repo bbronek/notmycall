@@ -60,6 +60,7 @@ Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 | What happens when someone asks or answers | `src/engine.ts`, the only module with workflow logic |
 | How `NOTMYCALL.yml` is read | `src/config.ts`, then `npm run schema` to write `schema/` again |
 | How decision files are read and written | `src/decisions.ts` |
+| How specs and ADRs are read | `src/sources.ts`, on top of `src/markdown.ts` |
 | How earlier decisions are found | `src/search.ts` |
 | The MCP tools | `src/mcp.ts` for the server, `src/results.ts` for what it returns |
 | `init` and `doctor` | `src/init.ts` |

@@ -109,6 +109,7 @@ Only `people` and `default` are required.
 | `fallback` | `mode` is `assume`, the default, or `wait`. `after` is a duration, `24h` by default. `never_assume` is a list of kinds, empty by default. |
 | `limits` | `open_per_decider`, a whole number of at least 1, `5` by default. `allow_urgent`, `true` by default. `people_only`, a list of kinds that agent deciders never answer, `fallback.never_assume` by default. |
 | `ci` | `require_decisions`, `true` or `false`, `false` by default. See [Decisions a branch needs](#decisions-a-branch-needs). |
+| `sources` | `adrs` and `specs`, each a list of at least one [glob](#areas-and-globs). See [Sources](#sources). |
 | `decisions_dir` | The folder of decision files, relative to the root of the repository, `decisions` by default. It is not absolute, and once normalized, with `\` read as `/`, its first segment is not `..`. |
 
 A duration is a whole number followed by `s`, `m`, `h` or `d`, such as `45s` or `2d`.
@@ -155,6 +156,49 @@ A policy is about one class of question. Its `match` has any of `kind`, a kind, 
 
 It may have `people_only`, `true` or `false`. With `true`, agent deciders never answer the questions it matches. Every other key of a policy, such as `priority_min`, is reserved.
 
+#### Sources
+
+`sources` names the team's own documents that settle choices, as decision files do: architecture decision records under `adrs`, and specifications under `specs`. Each is a list of at least one glob, relative to the root of the repository. A glob does not start with `/` or `!`, and has no segment `..`.
+
+```yaml
+people:
+  priya: { role: product }
+
+default: priya
+
+sources:
+  adrs: ["docs/adr/*.md"]
+  specs: ["specs/*/spec.md"]
+```
+
+- A document is a file that one of the globs matches and whose name ends in `.md`. A file that both lists match is an ADR.
+- A [decision file](#decision-files) is never a document, so `decisions_dir` and a folder of ADRs can be the same.
+- Among ADRs, a reader skips `README.md`, `index.md` and any file whose name has the word `template`.
+- A reader MUST NOT read a document through a link that leads out of the repository, and MUST NOT change a document.
+
+A reader takes an ADR as people write it, with no field of its own to add:
+
+| Part | Where it is |
+| --- | --- |
+| Title | The first heading of level 1, without a number in front, such as `3.` or `ADR-0003:`. |
+| Status | `status` in the frontmatter, a line `Status:` above the first section, or the section `Status`. |
+| Date | `date` in the frontmatter, or a line `Date:` above the first section. |
+| Decision | The section `Decision` or `Decision Outcome`. |
+
+The status is one of these, and case does not matter:
+
+| Status | Words that mean it | What it settles |
+| --- | --- | --- |
+| `accepted` | accepted, active, adopted, agreed, approved, decided, implemented, or no status at all | Its choice, until a person changes it. |
+| `proposed` | proposed, proposal, draft, open, pending, review, discussion, rfc, wip | Nothing yet. |
+| `superseded` | superseded, superceded, replaced | Nothing any more. |
+| `deprecated` | deprecated, obsolete, retired | Nothing any more. |
+| `rejected` | rejected, abandoned, declined, withdrawn | Nothing. |
+
+The word that comes first counts, except that `superseded` counts anywhere. An ADR with another status, no title or no text in its decision section is unreadable. A tool that checks the repository MUST report it, and MUST NOT take it for accepted.
+
+A specification is any Markdown file. It settles what its text says, section by section.
+
 ### Validation
 
 A reader MUST refuse a file that breaks one of these rules. It SHOULD report every problem at once, each with its place in the file. A problem about two entries is reported at the later one, and a missing key at the place where it belongs.
@@ -180,7 +224,6 @@ These keys belong to version 1, but this text does not specify them. A reader MU
 - `settings`
 - `templates`
 - `hooks`
-- `sources`
 - `extends`
 - `notify.run`
 - `priorities.aliases`
