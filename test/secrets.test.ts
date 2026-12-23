@@ -25,11 +25,17 @@ const SEEDED: Array<[family: string, secret: string]> = [
   ['a quoted password assignment', join('PASS', 'WORD = "', 'hunter22"')],
   ['a passwd assignment', join('pass', 'wd=', 'hunter22')],
 ];
+const PREFIXED = join('DB_PASS', 'WORD=', 'hunter22');
 
 describe('findSecret', () => {
   it.each(SEEDED)('finds %s and where it starts', (_family, secret) => {
     const before = 'Should we keep the staging setup? It uses ';
     expect(findSecret(`${before}${secret} for now.`)).toEqual({ index: before.length, length: secret.length });
+  });
+
+  it('finds a password assigned to a variable with a longer name', () => {
+    expect(findSecret(`Keep ${PREFIXED} in the env file?`)).toBeDefined();
+    expect(findSecret('Is DB_PASSWORD=? enough in the sample file?')).toBeUndefined();
   });
 
   it('returns the first of several secrets in the text', () => {

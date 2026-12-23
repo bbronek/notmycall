@@ -132,7 +132,7 @@ export const DEFAULTS = {
       /\bsk-(?:proj|svcacct|admin)-[\w-]{20,}/,
       /\bsk-[0-9A-Za-z]{40,}/,
       /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/,
-      /\bpass(?:word|wd)\s*=\s*["']?[^\s"']{3,}["']?/i,
+      /(?<![a-z0-9])pass(?:word|wd)\s*=\s*["']?[^\s"']{3,}["']?/i,
     ],
   },
   slack: {
