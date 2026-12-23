@@ -804,7 +804,10 @@ export class Engine {
     if (heard) return { ...heard, route };
     const routed = await this.reroute(session, listed, ticket, route);
     if (routed === undefined) return { ticket, route: personRoute(route, ticket) };
-    const assumed = previous ?? noted(routed);
+    const awaiting = route.decider.key;
+    const latest = previous?.awaiting === undefined ? previous : session.log.get(ticket.id);
+    const stale = latest?.status === 'assumed' && latest.awaiting !== undefined && latest.awaiting !== awaiting;
+    const assumed = stale ? session.log.write({ ...latest, awaiting }) : (latest ?? noted(routed));
     const assumption = assumed ? { decision: assumed } : await this.fallBack(session, routed);
     return assumption ? { ...assumption, route } : { ticket: routed, route: personRoute(route, routed) };
   }

@@ -114,6 +114,18 @@ describe('Engine sync', () => {
     expect(readDecision(repo.root, ID)).toMatchObject({ status: 'decided', decidedBy: 'sam' });
   });
 
+  it('makes an assumption await the new decider once its question is routed again', async () => {
+    repo = engineRepo(example);
+    await repo.engine(fakeClock(ASKED)).ask(guestCheckout);
+    expect(readDecision(repo.root, ID)).toMatchObject({ status: 'assumed', awaiting: 'priya' });
+    repo.write('NOTMYCALL.yml', example.replace('owner: priya', 'owner: sam'));
+
+    await repo.engine(fakeClock(ANSWERED)).sync();
+
+    expect(await tickets()).toMatchObject([{ decider: 'sam' }]);
+    expect(readDecision(repo.root, ID)).toMatchObject({ status: 'assumed', awaiting: 'sam', decidedAt: ASKED });
+  });
+
   it('does not bring back a ticket that was answered while sync routed it again', async () => {
     repo = engineRepo(example);
     await repo.engine(fakeClock(ASKED)).ask({ ...guestCheckout, recommendation: undefined });
