@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, posix, relative, resolve as resolvePath, win32 } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -710,7 +711,8 @@ async function commitEach(decisions: Decision[]): Promise<void> {
   const git = (...args: string[]) => promisify(execFile)('git', args, { cwd: root });
   const known = new Map((await records()).decisions.map((decision) => [decision.id, decision.file]));
   for (const { id, file = '', supersedes = '' } of decisions) {
-    const files = [file, known.get(supersedes) ?? []].flat();
+    const files = [file, known.get(supersedes) ?? ''].filter((path) => path !== '' && existsSync(join(root, path)));
+    if (!files.includes(file)) continue;
     try {
       await git('add', '--', ...files);
       await git('commit', '--quiet', '--message', text('cli.sync_commit_message', { id }), '--', ...files);

@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { stateDir } from '../../src/state.js';
 import { text } from '../../src/texts.js';
@@ -163,6 +164,22 @@ describe('notmycall sync', { timeout: 30_000 }, () => {
     const committed = repo.git('show', '--name-only', '--format=', 'HEAD').trim().split('\n');
     expect(committed.sort()).toEqual([decisionFile(old), decisionFile(next)].sort());
     expect(repo.git('status', '--porcelain')).toBe('');
+  });
+
+  it('leaves a decision whose question another worktree asked for that worktree to commit', async () => {
+    repo = cliRepo(team);
+    repo.commit('chore: start');
+    repo.git('worktree', 'add', '--quiet', '--detach', 'asking');
+    const { stdout } = binary.run(join(repo.root, 'asking'), cacheExpiry);
+    const cache = /check (\S+)\.$/m.exec(stdout)![1]!;
+    await answerInInbox(cache, 'priya', 1);
+
+    expect(notmycall('sync', '--commit')).toEqual({
+      status: 0,
+      stdout: `Recorded ${decisionFile(cache)}   decided by priya\n`,
+      stderr: '',
+    });
+    expect(repo.git('log', '--format=%s').trim()).toBe('chore: start');
   });
 
   it('stops with the reason when git cannot commit a decision', async () => {
