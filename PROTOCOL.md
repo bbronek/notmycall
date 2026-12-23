@@ -108,7 +108,7 @@ Only `people` and `default` are required.
 | `priorities` | For each of `fyi`, `can-wait`, `blocking` and `urgent`: `wait`, a duration. Only `blocking` and `urgent` wait, so it has no effect on the other two. `fyi` may also have `file`, `true` by default, which says whether an `fyi` question gets its decision file at once. |
 | `fallback` | `mode` is `assume`, the default, or `wait`. `after` is a duration, `24h` by default. `never_assume` is a list of kinds, empty by default. |
 | `limits` | `open_per_decider`, a whole number of at least 1, `5` by default. `allow_urgent`, `true` by default. `people_only`, a list of kinds that agent deciders never answer, `fallback.never_assume` by default. |
-| `ci` | `require_decisions`, `true` or `false`, `false` by default. See [Decisions a branch needs](#decisions-a-branch-needs). |
+| `ci` | `require_decisions` and `require_documented`, each `true` or `false`, `false` by default. See [Decisions a branch needs](#decisions-a-branch-needs) and [Origin](#origin). |
 | `sources` | `adrs` and `specs`, each a list of at least one [glob](#areas-and-globs). See [Sources](#sources). |
 | `decisions_dir` | The folder of decision files, relative to the root of the repository, `decisions` by default. It is not absolute, and once normalized, with `\` read as `/`, its first segment is not `..`. |
 
@@ -431,6 +431,7 @@ Only `question` and `decision` are needed. A file with nothing else was decided 
 | `areas` | The names of the areas the question is about. | |
 | `paths` | The files the question is about, relative to the root of the repository, with `/` as the separator. | |
 | `origin` | The place in a document that the decision completes. See [Origin](#origin). | |
+| `documented` | `true` once a person said that the document at `origin` needs no link to the decision. | |
 | `priority` | `fyi`, `can-wait`, `blocking` or `urgent`. | |
 | `asked_by` | The label of the agent that asked. | |
 | `asked_at` | The moment of the question, in ISO 8601. | |
@@ -480,6 +481,13 @@ A question often comes up because a specification or an ADR is silent. `origin` 
 | `docs/specs/returns.md:41` | The line, as the document was when the question was asked |
 
 The document does not have to be one of the [sources](#sources). It can move or go later, so a reader MUST accept an `origin` that leads nowhere.
+
+A `decided` decision with an `origin` is not in its document yet, until one of these holds:
+
+- The document holds the id of the decision, with no letter, digit, `_` or `-` right before or after it. An id that does not start with a date counts only as a file name, with `.md`.
+- `documented` is `true`. Only a person sets it. A writer removes it when the answer changes.
+
+This is apart from `follow_up`, which is about the code. A tool SHOULD list the answers that are not in their document yet, and MUST NOT write into the document by itself. `ci.require_documented: true` fails a branch that adds or changes such a decision.
 
 ### How an answer was given
 
@@ -537,7 +545,7 @@ The frontmatter holds `archive`, the year as a number, and `decisions`, a list o
 
 A reader reads each record as a decision whose id is its `id` and whose missing `decided_at` is the last modification of the archive. It skips a record whose `id` is missing or invalid, or that lacks `question` or `decision`. Of two records with the same id it reads the first.
 
-A tool MAY move a decision into the archive of the year its id starts with. A writer that changes an archived decision MUST move it back into a file of its own, where a new decision with that id would go, and remove it from the archive.
+A tool MAY move a decision into the archive of the year its id starts with. It SHOULD leave one with an `origin` that still holds where it is, because the document may link to its file. A writer that changes an archived decision MUST move it back into a file of its own, where a new decision with that id would go, and remove it from the archive.
 
 ## Decisions a branch needs
 

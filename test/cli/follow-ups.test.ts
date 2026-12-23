@@ -33,6 +33,24 @@ describe('notmycall resolve and defer', { timeout: 30_000 }, () => {
     });
   });
 
+  it('closes an answer whose spec needs no link to it', () => {
+    repo = cliRepo();
+    repo.write('specs/prices.md', '# Prices\n');
+    const { stdout } = notmycall('ask', 'Cache prices for a day?', '--recommend', 'Yes', '--origin', 'specs/prices.md');
+    const id = /decisions\/\d{4}\/\d{2}\/(\S+)\.md/.exec(stdout)?.[1] ?? '';
+    expect(notmycall('answer', id, 'Yes').stdout).toContain(text('cli.answer_undocumented', { origin: 'specs/prices.md' }));
+
+    expect(notmycall('resolve', id, '--document')).toEqual({
+      status: 0,
+      stdout: `${text('cli.resolve_document', { file: decisionFile(id), origin: 'specs/prices.md' })}\n`,
+      stderr: '',
+    });
+    expect(notmycall('resolve', id, '--document')).toMatchObject({
+      status: 1,
+      stderr: `${text('error.document_closed', { id })}\n`,
+    });
+  });
+
   it('defers a question with the reason, which the inbox shows', () => {
     repo = cliRepo();
     const { stdout } = notmycall('ask', 'Which currency do invoices show?');

@@ -41,6 +41,7 @@ const EVERY_FIELD: Decision = {
   areas: ['checkout'],
   paths: ['app/checkout/cart.rb'],
   origin: 'docs/specs/checkout.md#guests',
+  documented: true,
   priority: 'blocking',
   decidedBy: 'cto',
   via: 'agent-decider',

@@ -382,6 +382,9 @@
       "properties": {
         "require_decisions": {
           "type": "boolean"
+        },
+        "require_documented": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,

@@ -110,6 +110,9 @@
         "origin": {
           "type": "string"
         },
+        "documented": {
+          "type": "boolean"
+        },
         "priority": {
           "type": "string",
           "enum": [

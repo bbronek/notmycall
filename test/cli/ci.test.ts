@@ -230,4 +230,27 @@ describe('notmycall ci', { timeout: 30_000 }, () => {
     expect(undecided().map(({ area }: { area: string }) => area)).toEqual(['checkout', 'search']);
     expect(notmycall('ci', '--base', 'main').status).toBe(1);
   });
+
+  it('reports an answer that its spec does not say yet, and fails on it only when the config asks', () => {
+    branched('main', `${config}ci: { require_documented: true }\n`);
+    const answered = { ...cartLimit, origin: 'docs/specs/cart.md' };
+    const file = `decisions/2027/03/${cartLimit.id}.md`;
+    const line = `- How many items fit in a cart? Fifty. ([${cartLimit.id}](../../${file}))`;
+    repo.write('docs/specs/cart.md', '# Cart\n');
+    record(answered);
+    repo.commit('Limit the cart');
+
+    const failed = notmycall('ci', '--base', 'main');
+    const { undocumented } = JSON.parse(notmycall('ci', '--base', 'main', '--json').stdout);
+
+    expect(failed).toMatchObject({ status: 1, stderr: `${text('cli.ci_undocumented_failed', { bin: 'notmycall' })}\n` });
+    expect(failed.stdout).toContain(
+      `${text('cli.undocumented')}\n\ndocs/specs/cart.md   ${cartLimit.id}\n${text('cli.undocumented_add', { line })}\n`,
+    );
+    expect(undocumented).toMatchObject([{ id: cartLimit.id, origin: 'docs/specs/cart.md', line_to_add: line }]);
+    repo.write('NOTMYCALL.yml', config);
+    expect(notmycall('ci', '--strict', '--base', 'main')).toMatchObject({ status: 0, stderr: '' });
+    repo.write('docs/specs/cart.md', `# Cart\n\n${line}\n`);
+    expect(notmycall('ci', '--base', 'main').stdout).not.toContain(text('cli.undocumented'));
+  });
 });

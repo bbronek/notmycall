@@ -252,6 +252,10 @@ describe('parseConfig', () => {
 
   const priya = 'people:\n  priya: {}\ndefault: priya\n';
 
+  it('reads whether ci requires answers to be in their documents', () => {
+    expect(parseConfig(`${priya}ci: { require_documented: true }\n`).ci).toEqual({ requireDocumented: true });
+  });
+
   it('reads the globs of ADRs and specs, and leaves sources out unless the file names some', () => {
     const { sources } = parseConfig(`${priya}sources:\n  adrs: ['docs\\adr\\*.md']\n`);
 

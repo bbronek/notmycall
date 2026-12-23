@@ -11,6 +11,7 @@
       "app/returns/label.rb"
     ],
     "origin": "docs/specs/returns.md#fees",
+    "documented": true,
     "file": "decisions/refund-fee.md"
   }
 ]

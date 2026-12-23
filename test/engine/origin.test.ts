@@ -1,6 +1,8 @@
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DecisionLog } from '../../src/decisions.js';
+import { stateDir } from '../../src/state.js';
 import { text } from '../../src/texts.js';
 import type { AskRequest } from '../../src/types.js';
 import { engineRepo, fakeClock, isolateFromGit, readDecision } from './repo.js';
@@ -83,5 +85,43 @@ describe('Engine, with the document that a question completes', () => {
 
     expect(await engine().ask({ ...refund, question, origin: `${SPEC}#exchange` })).toMatchObject({ status: 'review_existing' });
     expect(await engine().ask({ ...refund, question })).toMatchObject({ status: 'assumed' });
+  });
+
+  const link = `decisions/2027/03/${ID}.md`;
+
+  it('asks to write the answer into the document until the document names it', async () => {
+    await engine().ask(refund);
+    await engine().answer(ID, { option: 1, by: 'priya' });
+    const origin = `${SPEC}#refund-method`;
+
+    expect(await engine().check({ ticket: ID })).toMatchObject({
+      status: 'decided',
+      next: text('next.decided_undocumented', { file: link, origin }),
+    });
+    repo.write(SPEC, `${RETURNS}\nSee [the answer](../../${link}).\n`);
+    expect(await engine().check({ ticket: ID })).toMatchObject({ next: text('next.decided', { file: link }) });
+  });
+
+  it('asks the same about a decision from chat, until a person closes it, and again once the answer changes', async () => {
+    const recorded = await engine().record({ ...refund, decision: 'A new gift card.' });
+    const next = text('next.recorded_undocumented', { file: link, origin: `${SPEC}#refund-method` });
+    expect(recorded).toMatchObject({ status: 'recorded', next });
+
+    await engine().closeDocument(ID);
+
+    expect(readDecision(repo.root, ID)).toMatchObject({ documented: true });
+    expect(await engine().check({ ticket: ID })).toMatchObject({ next: text('next.decided', { file: link }) });
+    await expect(engine().closeDocument(ID)).rejects.toThrow(text('error.document_closed', { id: ID }));
+    await engine().answer(ID, { text: 'The bank account.', by: 'priya' });
+    expect(readDecision(repo.root, ID)).not.toHaveProperty('documented');
+  });
+
+  it('stays out of the archive as an old fyi note, since the document may link to its file', async () => {
+    await engine().ask({ ...refund, priority: 'fyi' });
+    await engine().ask({ ...refund, priority: 'fyi', origin: undefined, title: 'gift card note', confirmNew: true });
+
+    const moved = new DecisionLog(repo.root, await stateDir(repo.root)).compact(new Date('2028-03-02T10:00:00Z'));
+
+    expect(moved.map(({ id }) => id)).toEqual(['2027-03-02-gift-card-note']);
   });
 });

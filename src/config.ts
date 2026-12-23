@@ -168,7 +168,9 @@ export const fileSchema = z.strictObject({
     })
     .optional(),
   policies: z.array(policy).optional(),
-  ci: z.strictObject({ require_decisions: z.boolean().optional() }).optional(),
+  ci: z
+    .strictObject({ require_decisions: z.boolean().optional(), require_documented: z.boolean().optional() })
+    .optional(),
   sources: z.strictObject({ adrs: documents, specs: documents }).optional(),
   decisions_dir: z
     .string()
@@ -581,7 +583,7 @@ function toConfig(file: ConfigFile, source: string | undefined): Config {
       })) ?? defaults.areas,
     roles: file.roles ?? defaults.roles,
     default: file.default,
-    ...(file.ci?.require_decisions === undefined ? {} : { ci: { requireDecisions: file.ci.require_decisions } }),
+    ...(file.ci === undefined ? {} : { ci: toCi(file.ci) }),
     notify: {
       via: file.notify?.via ?? defaults.notify.via,
       ...(file.notify?.slack?.channel === undefined ? {} : { slack: { channel: file.notify.slack.channel } }),
@@ -620,6 +622,13 @@ function toConfig(file: ConfigFile, source: string | undefined): Config {
         : posix.normalize(posixPath(file.decisions_dir)).replace(/\/$/, ''),
     ...(file.sources === undefined ? {} : { sources: toGlobs(file.sources) }),
     ...(source === undefined ? {} : { source }),
+  };
+}
+
+function toCi({ require_decisions, require_documented }: NonNullable<ConfigFile['ci']>): Config['ci'] {
+  return {
+    ...(require_decisions === undefined ? {} : { requireDecisions: require_decisions }),
+    ...(require_documented === undefined ? {} : { requireDocumented: require_documented }),
   };
 }
 

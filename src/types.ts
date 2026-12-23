@@ -79,8 +79,12 @@ export interface Config {
   roles: Record<string, string[]>;
   /** Person key. Decides what nothing else claims. */
   default: string;
-  /** requireDecisions: whether `ci` fails a branch that changes an area with no decision for it. */
-  ci?: { requireDecisions: boolean };
+  ci?: {
+    /** Whether `ci` fails a branch that changes an area with no decision for it. */
+    requireDecisions?: boolean;
+    /** Whether `ci` fails a branch with an answer that the document it completes does not say yet. */
+    requireDocumented?: boolean;
+  };
   notify: { via: 'local' | 'slack'; slack?: { channel: string } };
   priorities: Record<Priority, PriorityPolicy>;
   limits: {
@@ -192,6 +196,8 @@ export interface Decision {
   paths?: string[];
   /** The place in a spec or an ADR that it completes, as `docs/spec.md`, `docs/spec.md#refunds` or `docs/spec.md:41`. */
   origin?: string;
+  /** True once a person said that the document at `origin` needs no link to this decision. */
+  documented?: boolean;
   priority?: Priority;
   /** Person key, a raw transport user id, "agent" for an unconfirmed assumption, or an agent-decider or source key. */
   decidedBy: string;

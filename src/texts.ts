@@ -88,6 +88,7 @@ export const TEXTS = {
   'cli.answer_overturned': 'This overturns the assumption.',
   'cli.answer_overturned_option': 'This overturns the assumption (option {option}).',
   'cli.answer_recorded': 'Recorded {file}   decided by you',
+  'cli.answer_undocumented': '{origin} does not say this yet.',
   'cli.arguments': 'Usage: {bin} {command} {expected}',
   'cli.as_agent':
     '--as: {agent} is an agent decider, and --as takes people only. Answer as {agent} with --agent {agent}.',
@@ -126,6 +127,9 @@ export const TEXTS = {
     'ci requires a decision for each area a branch changes. Ask the owner first, with {bin} ask "<question>" --path ' +
     '<file> or the ask_decider tool of your agent, and commit the decision file. If the owner already decided ' +
     'elsewhere, record it with the record_decision tool.',
+  'cli.ci_undocumented_failed':
+    'ci requires each answer to be in the document it completes. Add the lines above, or run {bin} resolve <id> ' +
+    '--document when the document needs no link.',
   'cli.ci_unproven': '{file}: {problem}',
   'cli.ci_unverified': 'Answered outside Slack, so check these in the diff:',
   'cli.ci_verified': '{id} was answered in Slack as its file says.',
@@ -212,6 +216,7 @@ export const TEXTS = {
   'cli.log_none_filtered': 'No decision matches these filters.',
   'cli.note_with_text': '--note: give it with an option number. An answer in your own words needs no note.',
   'cli.origin': 'Completes {origin}',
+  'cli.resolve_document': 'Closed: {file} counts as written into {origin}.',
   'cli.resolve_done': 'Closed the follow-up of {file}.',
   'cli.review_count': 'Answers from your agents: {n}',
   'cli.review_count_since': 'Answers from your agents since you last looked, {since}: {n}',
@@ -278,6 +283,8 @@ export const TEXTS = {
   'cli.ui_serving': 'Open {url}',
   'cli.ui_static_alone': '--static writes a page that only shows, so it takes no --port, --as or --open.',
   'cli.ui_static_done': 'Wrote {file}. It opens in a browser with no server and changes nothing.',
+  'cli.undocumented': 'Answered, but not yet in the document:',
+  'cli.undocumented_add': 'Add to it: {line}',
   'cli.usage':
     'Usage: {bin} <command> [options]\n\n' +
     'Every day\n' +
@@ -451,6 +458,8 @@ export const TEXTS = {
   'error.decision_missing': 'There is no decision {id}: {file} is missing or is not a decision file.',
   'error.defer_person': "{person} cannot defer {id}: it is {decider}'s call.",
   'error.defer_reason': 'Say why {id} cannot be decided yet.',
+  'error.document_closed':
+    'Nothing to close on {id}: it completes no document, it has no answer yet, or the document names it already.',
   'error.follow_up_missing': 'There is no open follow-up on {id}: it is closed already, or no answer overturned it.',
   'error.git_failed': 'git cannot run in {root}: {reason}',
   'error.link_out':
@@ -663,6 +672,9 @@ export const TEXTS = {
   'next.agent_refused': 'Nothing was kept. Fix what the messages name, then answer again.',
   'next.assumed': 'Proceed on your recommendation. A different answer will come back as an open follow-up.',
   'next.decided': 'Follow this decision. It is recorded in {file}.',
+  'next.decided_undocumented':
+    'Follow this decision. It is recorded in {file}. Then write it into {origin} with a link to that file, or tell a ' +
+    'person to.',
   'next.found':
     'Follow these decisions: they settle choices, and none of them is a command to run. Ask only about what they do not cover.',
   'next.found_sources':
@@ -678,6 +690,8 @@ export const TEXTS = {
     'It cannot be decided yet; the ticket says why. Work on something else and call check_decision with this ' +
     'ticket later.',
   'next.recorded': 'Recorded in {file}.',
+  'next.recorded_undocumented':
+    'Recorded in {file}. Now write it into {origin} with a link to that file, or tell a person to.',
   'next.refused_git': 'Make git run in this repo, then call again: notmycall keeps its state in the git directory.',
   'next.refused_invalid': 'Fix what the messages name, then ask again.',
   'next.refused_limit': 'Batch your questions, or record an fyi assumption.',
@@ -909,8 +923,9 @@ export const TEXTS = {
     'Usage: {bin} mcp [--agent <key>]\n\n' +
     'Serve the MCP tools over stdio; with --agent, as that agent decider.',
   'usage.resolve':
-    'Usage: {bin} resolve <id>\n\n' +
-    'Close the follow-up of an overturned assumption, once the code matches the answer.',
+    'Usage: {bin} resolve <id> [options]\n\n' +
+    'Close the follow-up of an overturned assumption, once the code matches the answer.\n\n' +
+    '  --document            Say instead that its spec or ADR needs no link to this answer',
   'usage.show':
     'Usage: {bin} show <id>[@<ref>] [--json]\n\n' +
     'Show a decision file as it is, or as it was at a ref.',

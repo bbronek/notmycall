@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { undocumented } from './completion.js';
 import { branchChanges, type GitContext, repoPath, within } from './history.js';
 import { CONFIG_FILE } from './names.js';
 import { matchArea } from './routing.js';
@@ -38,6 +39,8 @@ export interface BranchCheck {
   followUps: Decision[];
   verifiable: Decision[];
   unverified: Decision[];
+  /** Answers that the document they complete does not say yet. */
+  undocumented: Decision[];
   files: string[];
   configFiles: string[];
   archives: string[];
@@ -53,7 +56,18 @@ export async function checkBranch(base: string, decisions: Decision[], context: 
   const followUps = branch.filter(({ followUp }) => followUp === 'open');
   const files = await changedFiles(start, context);
   const configFiles = files.filter((file) => CONFIG_NAMES.has(posix.basename(file)));
-  return { base, mergeBase: start, waiting, followUps, verifiable, unverified, files, configFiles, archives };
+  return {
+    base,
+    mergeBase: start,
+    waiting,
+    followUps,
+    verifiable,
+    unverified,
+    undocumented: undocumented(context.root, branch),
+    files,
+    configFiles,
+    archives,
+  };
 }
 
 export function failsStrict({ waiting, followUps }: BranchCheck): boolean {

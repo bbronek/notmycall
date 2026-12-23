@@ -29,6 +29,7 @@ import {
   repoRoot,
   whoAmI,
 } from './config.js';
+import { documentLine, undocumented } from './completion.js';
 import { dated, sourceDocuments, sourcesForAgent } from './consult.js';
 import { DecisionLog, renderDecision } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
@@ -615,6 +616,10 @@ async function answer(args: string[]): Promise<number> {
       text('cli.answer_follow_up', { bin: BIN, id }),
     );
   }
+  if (undocumented(await repoRoot(cwd), [decision]).length > 0) {
+    const line = printable(documentLine(decision));
+    lines.push(text('cli.answer_undocumented', { origin: decision.origin! }), text('cli.undocumented_add', { line }));
+  }
   if (findSecret(`${reply} ${note ?? ''}`)) lines.push(text('cli.answer_secret', { file: decision.file! }));
   print(lines);
   return 0;
@@ -1013,8 +1018,18 @@ function agentAnswerBlocks(decisions: Decision[], day: string): string[] {
   return spaced(groups);
 }
 
+function undocumentedLines(decisions: Decision[]): string[] {
+  if (decisions.length === 0) return [];
+  const blocks = decisions.map((decision) => [
+    printable(`${decision.origin}   ${decision.id}`),
+    text('cli.undocumented_add', { line: printable(documentLine(decision)) }),
+  ]);
+  return [text('cli.undocumented'), '', ...spaced(blocks)];
+}
+
 function ciLines(check: BranchCheck, undecided: UndecidedArea[], day: string): string[] {
   const { base, waiting, followUps, unverified, verifiable, configFiles, archives } = check;
+  const incomplete = undocumentedLines(check.undocumented);
   const byAgents = agentAnswers(check);
   const others = (decisions: Decision[]) => decisions.filter((decision) => !byAgents.includes(decision));
   const closed = (decisions: Decision[]) => others(decisions).filter((decision) => !followUps.includes(decision));
@@ -1028,6 +1043,7 @@ function ciLines(check: BranchCheck, undecided: UndecidedArea[], day: string): s
     decisions.length === 0 ? [] : [[title, '', ...decisionBlocks(decisions, day)]],
   );
   if (byAgents.length > 0) sections.push([text('cli.ci_agents'), '', ...agentAnswerBlocks(byAgents, day)]);
+  if (incomplete.length > 0) sections.push(incomplete);
   const areas = undecided.map(({ area, owner, files }) => [
     text('cli.ci_undecided_area', { area, owner }),
     ...indented(files.map(printable)),
@@ -1068,7 +1084,8 @@ async function ci(args: string[]): Promise<number> {
   const required = requiredAreas(config, values['require-decisions'] === true);
   const undecided = undecidedAreas(checked, config.areas, required, config.decisionsDir);
   const failsStrictly = values.strict === true && failsStrict(checked);
-  const failed = failsStrictly || unproven.length > 0 || undecided.length > 0;
+  const failsDocuments = config.ci?.requireDocumented === true && checked.undocumented.length > 0;
+  const failed = failsStrictly || unproven.length > 0 || undecided.length > 0 || failsDocuments;
   const day = today();
   if (values.json) {
     const result = ciResult({ check: checked, proofs, required, undecided, failed }, day);
@@ -1086,6 +1103,7 @@ async function ci(args: string[]): Promise<number> {
   const problems = unproven.map(({ id, file = id, problem }) => text('cli.ci_unproven', { file, problem: problem! }));
   if (failsStrictly) problems.push(text('cli.ci_strict_failed', { bin: BIN }));
   if (undecided.length > 0) problems.push(text('cli.ci_undecided_failed', { bin: BIN }));
+  if (failsDocuments) problems.push(text('cli.ci_undocumented_failed', { bin: BIN }));
   if (problems.length > 0) print(problems, process.stderr);
   return failed ? 1 : 0;
 }
@@ -1318,8 +1336,18 @@ async function trust(args: string[]): Promise<number> {
 }
 
 async function resolve(args: string[]): Promise<number> {
-  const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
-  const decision = await engine().resolve(questionId(one('resolve', '<id>', positionals)));
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { document: { type: 'boolean' } },
+  });
+  const id = questionId(one('resolve', '<id>', positionals));
+  if (values.document) {
+    const { file, origin } = await engine().closeDocument(id);
+    print([text('cli.resolve_document', { file: file!, origin: origin! })]);
+    return 0;
+  }
+  const decision = await engine().resolve(id);
   print([text('cli.resolve_done', { file: decision.file! })]);
   return 0;
 }

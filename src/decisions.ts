@@ -193,7 +193,8 @@ export function recordsOfArchive(markdown: string, file: string, modified: Date)
 function compactable(decision: Decision, now: Date): boolean {
   if (decision.status === 'superseded') return true;
   const old = now.getTime() - Date.parse(decision.decidedAt) >= DEFAULTS.compact.fyiAgeMs;
-  return decision.priority === 'fyi' && old && decision.awaiting === undefined && decision.followUp !== 'open';
+  const linked = decision.origin !== undefined;
+  return decision.priority === 'fyi' && old && !linked && decision.awaiting === undefined && decision.followUp !== 'open';
 }
 
 function holdsOwnText(markdown: string, decision: ParsedDecision): boolean {
@@ -210,7 +211,7 @@ function ahead(copy: Decision, own: Decision | undefined): boolean {
   if (status !== 0) return status > 0;
   const answered = Date.parse(copy.decidedAt) - Date.parse(own.decidedAt);
   if (answered !== 0) return answered > 0;
-  return copy.followUp === 'done' && own.followUp === 'open';
+  return (copy.followUp === 'done' && own.followUp === 'open') || (copy.documented === true && !own.documented);
 }
 
 function archiveRecords(path: string): Map<string, Record<string, unknown>> {
@@ -293,8 +294,8 @@ function save(path: string, content: string, exclusive = false): boolean {
  * is. While the clone has other worktrees, a worktree gets the file of a new decision only by adopting it, as the
  * worktree whose agent asked, so the file is committed with the work it belongs to. The repo's own file wins over the
  * copy unless the copy has moved further along, as when another worktree recorded an answer: to a later status, from
- * assumed to decided to superseded, to a later answer, or to the same answer with its follow-up closed. Reading then
- * brings the own file up to date. No reader ever sees half a file.
+ * assumed to decided to superseded, to a later answer, or to the same answer with its follow-up or its document closed.
+ * Reading then brings the own file up to date. No reader ever sees half a file.
  */
 export class DecisionLog {
   readonly dir: string;
@@ -378,7 +379,8 @@ export class DecisionLog {
 
   /**
    * Moves into the archive file of its year every superseded decision of this worktree, and every fyi decision
-   * older than DEFAULTS.compact.fyiAgeMs that awaits nobody and has no open follow-up, and returns what it archived.
+   * older than DEFAULTS.compact.fyiAgeMs that awaits nobody, has no open follow-up and completes no document, which may
+   * link to its file. Returns what it archived.
    * A decision that no archive can hold stays: its name is not an id, or neither its name nor its date gives a year.
    * So does a file whose text a person wrote or added to, since an archive keeps only the fields.
    * Each archive is written whole before the files it replaces are deleted. A file that changed meanwhile stays, and

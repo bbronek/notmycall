@@ -2,6 +2,7 @@ import { DEPTH_VARIABLE, runAdapter } from './adapters.js';
 import { checkAgentAnswer } from './agents/answer.js';
 import { AGENT_TRANSPORT, AgentInbox } from './agents/inbox.js';
 import { loadConfig, repoRoot } from './config.js';
+import { undocumented } from './completion.js';
 import { consult, sourceDocuments, sourcesForAgent } from './consult.js';
 import { DecisionLog } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
@@ -360,6 +361,7 @@ function decide(question: Asked, previous: Decision | undefined, given: Answer):
     timedOut: previous?.timedOut,
     reviewAfter: previous?.reviewAfter,
     awaiting: undefined,
+    documented: undefined,
     ...overturns(previous, { chosen: answer.option, decision }),
     decidedBy: answer.by,
     via: VIA[answer.via],
@@ -387,6 +389,13 @@ function outcome(state: Progress): Outcome {
   const { decision, route } = state;
   if (decision.status === 'assumed') return { status: 'assumed', decision, route, next: assumedNext(decision) };
   return { status: 'decided', decision, next: text('next.decided', { file: decision.file! }) };
+}
+
+function completing(root: string, state: Progress): Outcome {
+  const result = outcome(state);
+  if (result.status !== 'decided' || undocumented(root, [result.decision]).length === 0) return result;
+  const { file, origin } = result.decision;
+  return { ...result, next: text('next.decided_undocumented', { file: file!, origin: origin! }) };
 }
 
 function agentInboxTransport(inbox: AgentInbox): Transport {
@@ -668,7 +677,7 @@ export class Engine {
     const current = reached ? ((await tickets.get(id)) ?? delivered) : delivered;
     const state = waits || reached ? await this.wait(session, current, until) : undefined;
     if (state && 'decision' in state) log.adopt(id);
-    return outcome(state ?? { ticket: current, route: personRoute(route, current) });
+    return completing(session.context.cwd, state ?? { ticket: current, route: personRoute(route, current) });
   }
 
   private async withinCaps({ state, tickets }: Session, route: Route, now: Date): Promise<Route> {
@@ -1025,7 +1034,22 @@ export class Engine {
     if (request.resolve && 'decision' in state && state.decision.followUp === 'open') {
       state = { ...state, decision: session.log.write({ ...state.decision, followUp: 'done' }) };
     }
-    return outcome('decision' in state ? { ...state, decision: newest(session.log, state.decision) } : state);
+    const latest = 'decision' in state ? { ...state, decision: newest(session.log, state.decision) } : state;
+    return completing(session.context.cwd, latest);
+  }
+
+  /**
+   * Closes the loop between an answer and the document it completes, for a person who saw that the document needs no
+   * link to it.
+   */
+  async closeDocument(id: string): Promise<Decision> {
+    if (!ID_PATTERN.test(id)) throw new NotMyCallError(text('error.decision_id', { id }));
+    const { context, log } = await this.session();
+    const decision = log.get(id);
+    if (decision === undefined || undocumented(context.cwd, [decision]).length === 0) {
+      throw new NotMyCallError(text('error.document_closed', { id }));
+    }
+    return log.write({ ...decision, documented: true });
   }
 
   /** Closes the follow-up of a decision, for a person who saw that the code now matches it. */
@@ -1271,7 +1295,10 @@ export class Engine {
     log.adopt(id);
     await tickets.remove(id);
     await this.event(session, 'recorded', { ...decision, decider: decision.decidedBy });
-    return { status: 'recorded', decision, next: text('next.recorded', { file: decision.file! }) };
+    const file = decision.file!;
+    const [open] = undocumented(session.context.cwd, [decision]);
+    const next = open ? text('next.recorded_undocumented', { file, origin: open.origin! }) : text('next.recorded', { file });
+    return { status: 'recorded', decision, next };
   }
 
   private async recordAnswer(

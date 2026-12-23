@@ -40,6 +40,7 @@ const record = z.looseObject({
   areas: strings.optional(),
   paths: strings.optional(),
   origin: z.string().optional(),
+  documented: z.boolean().optional(),
   priority: z.enum(PRIORITIES).optional(),
   asked_by: z.string().optional(),
   asked_at: moment.optional(),

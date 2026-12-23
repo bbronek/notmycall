@@ -1,3 +1,4 @@
+import { documentLine } from './completion.js';
 import { sourceFields } from './consult.js';
 import type { CheckResult, FindResult, RecordResult, WhoResult, WithFollowUps } from './engine.js';
 import type { BranchCheck, SlackProof, UndecidedArea } from './ci.js';
@@ -92,6 +93,12 @@ export function branchResult(base: string, { start, added, changed, archives }: 
   return { status, base, start, decisions, archives, next: text(`next.${status}`) };
 }
 
+/** An answer that its document does not say yet, with a line to add to the document. */
+export function listedUndocumented(decision: Decision): Flat {
+  const { id, question, origin, file } = decision;
+  return { id, question, decision: decision.decision, origin, file, line_to_add: documentLine(decision) };
+}
+
 interface CiOutcome {
   check: BranchCheck;
   proofs?: SlackProof[];
@@ -107,7 +114,7 @@ export function ciResult({ check, proofs, required, undecided, failed }: CiOutco
     accountable: decision.accountable ?? null,
     awaiting: decision.awaiting ?? null,
   });
-  const { base, mergeBase, waiting, followUps, unverified, verifiable, configFiles, archives } = check;
+  const { base, mergeBase, waiting, followUps, unverified, verifiable, undocumented, configFiles, archives } = check;
   const found = waiting.length + unverified.length + verifiable.length > 0 ? 'found' : 'none';
   return {
     status: found,
@@ -117,6 +124,7 @@ export function ciResult({ check, proofs, required, undecided, failed }: CiOutco
     follow_ups: followUps.map(entry),
     unverified: unverified.map(entry),
     slack: verifiable.map(entry),
+    ...(undocumented.length === 0 ? {} : { undocumented: undocumented.map(listedUndocumented) }),
     config_files: configFiles,
     archives,
     required_areas: required.map(({ name }) => name),
