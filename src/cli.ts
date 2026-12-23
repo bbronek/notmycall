@@ -297,7 +297,7 @@ async function init(args: string[]): Promise<number> {
   if (unknown !== undefined) {
     throw new UsageError(text('cli.init_agent_unknown', { agents: Object.keys(AGENTS).join(', '), value: unknown }));
   }
-  const { files, codeowners, found = [], byHand = [] } = await runInit(cwd, {
+  const { files, codeowners, sources, found = [], byHand = [] } = await runInit(cwd, {
     from: values.from,
     preset: values.preset,
     agents: values.agent?.filter(isAgent),
@@ -309,6 +309,10 @@ async function init(args: string[]): Promise<number> {
   const [config] = files;
   if (values.preset !== undefined && config?.action === 'kept') {
     lines.push(text('cli.init_preset_kept', { file: config.file, preset: values.preset }));
+  }
+  if (sources !== undefined && config !== undefined) {
+    const globs = [...sources.adrs, ...sources.specs].join(', ');
+    lines.push(text('cli.init_sources', { file: config.file, globs }));
   }
   if (codeowners !== undefined && config !== undefined) {
     const { file, guard } = codeowners;
@@ -352,6 +356,7 @@ async function doctor(args: string[]): Promise<number> {
       ),
       ...(missing ? [text('cli.doctor_missing', { bin: BIN })] : []),
       ...(result.ok ? [text('cli.doctor_ready')] : []),
+      ...(result.suggestions ?? []).flatMap((suggestion) => ['', suggestion]),
     ]);
   }
   return result.ok ? 0 : 1;

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { parseConfig } from '../../src/config.js';
 import { runDoctor, runInit } from '../../src/init.js';
 import { text } from '../../src/texts.js';
 import { createRepo } from '../git-repo.js';
@@ -33,6 +36,27 @@ describe('runDoctor', () => {
         { check: 'server', ok: true },
       ],
     });
+  });
+
+  it('suggests the sources of a repo with ADRs whose config names none, and changes nothing', async () => {
+    const config = 'people:\n  priya: {}\ndefault: priya\n';
+    repo = doctorRepo();
+    repo.write('NOTMYCALL.yml', config);
+    await runInit(repo.root);
+    expect(await runDoctor(repo.root, clock)).not.toHaveProperty('suggestions');
+
+    repo.write('doc/adr/0001-queue.md', '# 1. Queue\n\n## Status\n\nAccepted\n\n## Decision\n\nPostgres.\n');
+    const { ok, suggestions = [] } = await runDoctor(repo.root, clock);
+    const [intro, section] = suggestions[0]!.split('\n\n');
+
+    expect(ok).toBe(true);
+    expect(suggestions).toHaveLength(1);
+    expect(intro).toBe(text('doctor.sources', { file: 'NOTMYCALL.yml' }));
+    expect(parseConfig(`${config}${section}\n`).sources).toEqual({ adrs: ['doc/adr/**/*.md'], specs: [] });
+    expect(readFileSync(join(repo.root, 'NOTMYCALL.yml'), 'utf8')).toBe(config);
+
+    repo.write('NOTMYCALL.yml', `${config}${section}\n`);
+    expect(await runDoctor(repo.root, clock)).not.toHaveProperty('suggestions');
   });
 
   it('names an invalid config by its path in the repo, so the output holds no home folder', async () => {

@@ -17,11 +17,12 @@ import {
 import { DEFAULTS } from './defaults.js';
 import { createServer, type ServerOptions } from './mcp.js';
 import { BIN, CONFIG_FILE, ENV_PREFIX, PACKAGE } from './names.js';
+import { findSourceFolders, sourcesSection } from './source-folders.js';
 import { refuseLinkOut } from './state.js';
 import { text } from './texts.js';
 import { connectSlack, type SlackConnector, TOKEN_VARIABLE } from './transports/slack.js';
 import { trustStatus } from './trust.js';
-import { type AgentDecider, type Config, NotMyCallError } from './types.js';
+import { type AgentDecider, type Config, NotMyCallError, type SourceGlobs } from './types.js';
 import { isObject } from './values.js';
 
 interface InitOptions {
@@ -64,6 +65,8 @@ interface ByHand {
 interface InitResult {
   files: InitFile[];
   codeowners?: { file: string; guard: string[] };
+  /** The specs and ADRs that the config it wrote names. */
+  sources?: SourceGlobs;
   found?: AgentName[];
   byHand?: ByHand[];
 }
@@ -84,6 +87,8 @@ export interface DoctorOptions extends Clock {
 interface DoctorResult {
   ok: boolean;
   checks: DoctorCheck[];
+  /** What a person may want to add. Nothing is wrong without it. */
+  suggestions?: string[];
 }
 
 const RULES_START = `<!-- ${PACKAGE}:start -->`;
@@ -266,6 +271,10 @@ async function startingFile(root: string, codeowners: CodeownersFile | undefined
   return codeowners === undefined ? soloFile(user) : toConfig(codeowners.rules, user);
 }
 
+function withSources(config: string, sources: SourceGlobs | undefined): string {
+  return sources === undefined ? config : `${config}\n${sourcesSection(sources)}`;
+}
+
 function guardLines(rules: CodeownersRule[], configFile: string, decisionsDir: string): string[] {
   const guarded = new Set(rules.map(({ pattern }) => pattern.replace(/^\//, '').replace(/\/(\*\*)?$/, '')));
   const wanted = [
@@ -321,9 +330,10 @@ export async function runInit(cwd: string, options: InitOptions = {}, presets = 
   }
   const start = preset === undefined ? undefined : await readPreset(preset, presets);
   const existing = await findConfigFile(root);
+  const sources = existing === undefined || force ? findSourceFolders(root) : undefined;
   const written =
     existing === undefined || force
-      ? (start ?? (await startingFile(root, from === undefined ? undefined : codeowners)))
+      ? withSources(start ?? (await startingFile(root, from === undefined ? undefined : codeowners)), sources)
       : undefined;
   const { decisionsDir } = written === undefined ? await loadConfig(root) : parseConfig(written);
 
@@ -368,6 +378,7 @@ export async function runInit(cwd: string, options: InitOptions = {}, presets = 
     files.push({ file, action: current === undefined ? 'created' : 'updated' });
   }
   const result: InitResult = { files };
+  if (sources !== undefined) result.sources = sources;
   if (codeowners !== undefined) {
     result.codeowners = { file: codeowners.file, guard: guardLines(codeowners.rules, files[0]!.file, decisionsDir) };
   }
@@ -582,6 +593,11 @@ async function checkSlack(channel: string, connect: SlackConnector): Promise<Doc
   }
 }
 
+function suggestSources(root: string, { source: file, sources }: Config): string[] {
+  const found = file === undefined || sources !== undefined ? undefined : findSourceFolders(root);
+  return found === undefined ? [] : [`${text('doctor.sources', { file: file! })}\n\n${sourcesSection(found).trimEnd()}`];
+}
+
 export async function runDoctor(cwd: string, options: DoctorOptions): Promise<DoctorResult> {
   const { now, sleep, slack = () => connectSlack(undefined), env = process.env, platform = process.platform } = options;
   const root = await repoRoot(cwd);
@@ -596,5 +612,6 @@ export async function runDoctor(cwd: string, options: DoctorOptions): Promise<Do
   ];
   const channel = config?.notify.via === 'slack' ? config.notify.slack?.channel : undefined;
   if (channel !== undefined) checks.push(await checkSlack(channel, slack));
-  return { ok: checks.every(({ ok }) => ok), checks };
+  const suggestions = config === undefined ? [] : suggestSources(root, config);
+  return { ok: checks.every(({ ok }) => ok), checks, ...(suggestions.length === 0 ? {} : { suggestions }) };
 }

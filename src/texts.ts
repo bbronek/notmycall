@@ -193,6 +193,7 @@ export const TEXTS = {
   'cli.init_kept': 'Kept {file}',
   'cli.init_next': 'Run {bin} doctor to check the setup.',
   'cli.init_preset_kept': '{file} already exists. Add --force to replace it with the {preset} preset.',
+  'cli.init_sources': '{file} names the specs and ADRs of this repo as sources: {globs}',
   'cli.init_updated': 'Updated {file}',
   'cli.list_assumed': 'assumed',
   'cli.list_open': 'waiting',
@@ -423,6 +424,8 @@ export const TEXTS = {
   'doctor.slack_token':
     'Slack refused the token in {variable}: {error}. Set {variable} to the bot token of your Slack app, in your ' +
     'shell and in the environment your agent starts the MCP server from.',
+  'doctor.sources':
+    'This repo has specs or ADRs. To let agents find what they settle before they ask, add this to {file}:',
   'error.answer_empty': 'Answer {id} with one of its option numbers or in your own words.',
   'error.answer_option': 'Question {id} has no option {option}. Answer with one of its numbers or in your own words.',
   'error.answer_person': "{person} cannot answer {id}: it is {decider}'s call.",
@@ -606,6 +609,7 @@ export const TEXTS = {
     '  - { name: checkout, owner: priya, paths: ["src/checkout/**"] }',
   'init.config_default': 'Everything else.',
   'init.config_intro': 'Who makes the call in this repo',
+  'init.config_sources': 'Specs and ADRs. Agents follow what they settle, and ask about what they leave open.',
   'init.decisions_readme':
     '# Decisions\n\n' +
     'Each file records one decision: the question, the answer, who gave it and when. Agents search these files ' +
