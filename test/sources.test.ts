@@ -1,4 +1,4 @@
-import { mkdtempSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -146,7 +146,8 @@ describe('readSources', () => {
       repo.write('specs/readme.md', '# Specs\n');
       symlinkSync('../notes/search.md', join(root, 'specs', 'search.md'));
       symlinkSync(join(outside, 'secret.md'), join(root, 'specs', 'gone.md'));
-      symlinkSync('/etc/hostname', join(root, 'specs', 'host.md'));
+      writeFileSync(join(outside, 'host.md'), '# Host\n');
+      symlinkSync(join(outside, 'host.md'), join(root, 'specs', 'host.md'));
       symlinkSync(outside, join(root, 'wiki'));
 
       const found = readSources(root, { adrs: [], specs: ['specs/*.md', 'wiki/*.md'] });
