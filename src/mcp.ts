@@ -141,8 +141,8 @@ function clientName(server: McpServer, ctx: ServerContext): string | undefined {
   return clientInfo.safeParse(envelope[CLIENT_INFO_META_KEY]).data?.name ?? server.server.getClientVersion()?.name;
 }
 
-function instructions(decider: AgentDecider | undefined): string {
-  if (decider === undefined) return text('server.instructions');
+function instructions(decider: AgentDecider | undefined, config: Config | undefined): string {
+  if (decider === undefined) return text(config?.sources ? 'server.instructions_sources' : 'server.instructions');
   const { key: agent, roles, owner } = decider;
   return text('server.instructions_decider', { agent, roles: roles.join(', '), owner });
 }
@@ -150,12 +150,12 @@ function instructions(decider: AgentDecider | undefined): string {
 export async function createServer(options: ServerOptions, engine = new Engine(options)): Promise<McpServer> {
   const config = await configIfValid(options.cwd);
   const decider = options.agent === undefined ? undefined : config?.agents?.[options.agent];
-  const server = new McpServer({ name: PACKAGE, version }, { instructions: instructions(decider) });
+  const server = new McpServer({ name: PACKAGE, version }, { instructions: instructions(decider, config) });
   const askedBy = (ctx: ServerContext) => options.agent ?? clientName(server, ctx);
 
   server.registerTool(
     'find_decision',
-    { description: text('tool.find_decision'), inputSchema: findInput },
+    { description: text(config?.sources ? 'tool.find_decision_sources' : 'tool.find_decision'), inputSchema: findInput },
     async (input, ctx) => reply(await engine.find({ ...input, askedBy: askedBy(ctx) }), findResult),
   );
 

@@ -38,6 +38,16 @@ describe('list_gaps', () => {
     await connect(TEAM);
 
     expect((await client.listTools()).tools.map(({ name }) => name)).not.toContain('list_gaps');
+    expect(client.getInstructions()).toBe(text('server.instructions'));
+  });
+
+  it('comes with instructions about documents, within the 512 characters every client reads in full', async () => {
+    await connect(`${TEAM}sources:\n  specs: ["specs/*/spec.md"]\n`);
+
+    expect(client.getInstructions()).toBe(text('server.instructions_sources'));
+    expect(client.getInstructions()!.length).toBeLessThanOrEqual(512);
+    const { contents } = await client.readResource({ uri: 'notmycall://config' });
+    expect(contents[0]).toMatchObject({ text: expect.stringContaining(text('explain.sources', { globs: 'specs/*/spec.md' })) });
   });
 
   it('follows a gap from the question to the answer that the spec does not say yet', async () => {

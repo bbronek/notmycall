@@ -20,7 +20,7 @@ describe('the guide', () => {
   let known: KnownNames;
 
   beforeAll(async () => {
-    repo = serverRepo('people:\n  priya: {}\ndefault: priya\n');
+    repo = serverRepo('people:\n  priya: {}\ndefault: priya\nsources:\n  specs: [specs/*.md]\n');
     const { now, sleep } = fakeClock('2027-01-12T10:00:00Z');
     const server = await createServer({ cwd: repo.root, now, sleep });
     client = new Client({ name: 'test-client', version: '1.0.0' });

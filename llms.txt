@@ -12,7 +12,7 @@ Coding agents ask the person who owns a decision instead of guessing. Every answ
 - `notmycall why <path>` shows the decisions behind the code.
 - `notmycall ci --strict` holds a merge while a decision waits.
 
-Read one topic with `notmycall guide <topic>`: setup, ask, answer, owners, history, merge, tools. `notmycall guide config` says who decides in this repo.
+Read one topic with `notmycall guide <topic>`: setup, ask, answer, owners, specs, history, merge, tools. `notmycall guide config` says who decides in this repo.
 
 ## Set it up in a repo
 
@@ -88,6 +88,26 @@ default: sam
 
 After a change, `notmycall validate` checks the file and `notmycall who <path>` shows who decides. `notmycall init --from CODEOWNERS` starts the file from CODEOWNERS.
 
+## Work with specs and ADRs
+
+NOTMYCALL.yml names the documents that settle choices, as globs from the root of the repo:
+
+```yaml
+sources:
+  adrs: ["docs/adr/*.md"]
+  specs: ["specs/*/spec.md"]
+```
+
+`notmycall init` writes these lines for the usual folders, and `notmycall doctor` suggests them for a config that has none. The documents need no change. Then:
+
+- `find_decision` and `notmycall log <query>` return what an accepted ADR or a spec says next to decisions, and `ask_decider` returns it instead of asking.
+- `list_gaps` and `notmycall gaps` list what the documents leave open: [NEEDS CLARIFICATION: ...], TBD, TODO, open questions and proposed ADRs, with who would decide each.
+- `ask_decider`, `record_decision` and `notmycall ask --origin <document>` tie a question to the document that is silent. `notmycall why <document>` shows every answer that completes it.
+- An answer stays listed until its document links to it, or until a person runs `notmycall resolve <id> --document`.
+- `notmycall adr <id>` drafts an ADR from a decision, and `--write` creates it as proposed.
+
+An accepted ADR and a spec stand until a person changes them. When one disagrees with a decision, the agent gets both and asks the owner. notmycall matches words, not meaning, so read the document you work from as well.
+
 ## See why the code is the way it is
 
 Decision files live in git, so history reads the same on every clone.
@@ -107,13 +127,14 @@ Decision files live in git, so history reads the same on every clone.
 
 ## The MCP tools
 
-The MCP server gives agents five tools:
+The MCP server gives agents these tools:
 
 - `find_decision` searches decisions and open questions.
 - `who_decides` shows who would decide, and why.
 - `ask_decider` asks that person, or records an assumption.
 - `check_decision` shows where a question stands, and closes a follow-up.
 - `record_decision` writes down a decision a person gave in chat.
+- `list_gaps` shows what specs and ADRs leave open. It is there when NOTMYCALL.yml names them.
 
 Every result has a status and a next sentence that says what to do. In a shell, `notmycall log <query>`, `notmycall who`, `notmycall ask <question>` and `notmycall check` do the same, and `--json` prints the same objects.
 

@@ -2,7 +2,7 @@ import { loadConfig } from './config.js';
 import { CONFIG_FILE } from './names.js';
 import { PROMPTS } from './prompts.js';
 import { text } from './texts.js';
-import { type Area, type Config, NotMyCallError, type Person, PRIORITIES, type Priority } from './types.js';
+import { type Area, type Config, NotMyCallError, type Person, PRIORITIES, type Priority, type SourceGlobs } from './types.js';
 
 export const TOPICS = [
   'overview',
@@ -10,6 +10,7 @@ export const TOPICS = [
   'ask',
   'answer',
   'owners',
+  'specs',
   'history',
   'merge',
   'tools',
@@ -117,6 +118,10 @@ function priorityLines(config: Config): string[] {
   return [...PRIORITIES.map((priority) => priorityLine(config, priority)), '', rules.join(' ')];
 }
 
+function sourcesLine({ adrs, specs }: SourceGlobs): string {
+  return text('explain.sources', { globs: [...adrs, ...specs].join(', ') });
+}
+
 function explainConfig(config: Config, file: string): string {
   if (config.source === undefined) return text('explain.solo', { file, person: config.default });
   return [
@@ -124,6 +129,7 @@ function explainConfig(config: Config, file: string): string {
     section(text('explain.people_heading'), Object.values(config.people).map(personLine)),
     section(text('explain.areas_heading'), areaLines(config)),
     section(text('explain.roles_heading'), roleLines(config)),
+    ...(config.sources ? [section(text('explain.sources_heading'), [sourcesLine(config.sources)])] : []),
     section(text('explain.default_heading'), [text('explain.default', { person: config.default })]),
     section(text('explain.priorities_heading'), priorityLines(config)),
   ].join('\n\n');
