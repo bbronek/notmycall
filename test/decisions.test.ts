@@ -459,6 +459,36 @@ describe('DecisionLog', () => {
     expect(log.list()).toEqual(before);
   });
 
+  it('leaves a file whose text a person wrote or added to where it is, and archives the others', () => {
+    const bare = '---\nstatus: superseded\nquestion: Which queue do we use?\ndecision: Redis\n---\n';
+    const context = '\n# Use Redis\n\nWe already run Redis for sessions.\n';
+    handWrite('2027-01-02-queue.md', bare);
+    handWrite('2027-01-03-queue-record.md', bare + context);
+    log.write(SEARCH_ENGINE);
+    log.write({ ...SEARCH_ENGINE, id: '2027-01-06-search-engine' });
+    const added = join(root, decisionFile('2027-01-06-search-engine'));
+    writeFileSync(added, `${readFileSync(added, 'utf8')}\nWe measured both for a week.\n`);
+
+    const archived = log.compact(COMPACTED).map(({ id }) => id);
+    expect(archived.sort()).toEqual(['2027-01-02-queue', SEARCH_ENGINE.id]);
+
+    expect(readFileSync(join(root, 'decisions', '2027-01-03-queue-record.md'), 'utf8')).toBe(bare + context);
+    expect(readFileSync(added, 'utf8')).toContain('We measured both for a week.');
+  });
+
+  it.each([
+    ['a decision', { ...GUEST_CHECKOUT, followUp: 'done' }],
+    ['an assumption', { ...ASSUMED, awaiting: undefined }],
+    ['the answer of an agent', AGENT_ANSWER],
+  ] satisfies [string, Decision][])('archives %s that was replaced later, with Windows line endings too', (_, written) => {
+    log.write(written);
+    const file = join(root, decisionFile(written.id));
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('\n', '\r\n'));
+    log.supersede(written.id, '2027-04-01-newer');
+
+    expect(log.compact(COMPACTED).map(({ id }) => id)).toEqual([written.id]);
+  });
+
   it('refuses to compact into an archive it cannot read, and leaves every file as it was', () => {
     const conflict = fixture('archive/2027.md').replace('decisions:\n', '<<<<<<< HEAD\ndecisions:\n');
     handWrite('archive/2027.md', conflict);

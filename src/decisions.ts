@@ -195,6 +195,14 @@ function compactable(decision: Decision, now: Date): boolean {
   return decision.priority === 'fyi' && old && decision.awaiting === undefined && decision.followUp !== 'open';
 }
 
+function holdsOwnText(markdown: string, decision: ParsedDecision): boolean {
+  const plain = (text: string) => text.replaceAll('\r\n', '\n').trim();
+  const [frontmatter = ''] = FRONTMATTER.exec(markdown) ?? [];
+  const written = plain(markdown.slice(frontmatter.length));
+  const beforeSuperseded: ParsedDecision[] = [decision, { ...decision, status: 'assumed' }];
+  return written !== '' && !beforeSuperseded.some((version) => plain(body(version)) === written);
+}
+
 function ahead(copy: Decision, own: Decision | undefined): boolean {
   if (own === undefined) return true;
   const status = STATUSES.indexOf(copy.status) - STATUSES.indexOf(own.status);
@@ -371,6 +379,7 @@ export class DecisionLog {
    * Moves into the archive file of its year every superseded decision of this worktree, and every fyi decision
    * older than DEFAULTS.compact.fyiAgeMs that awaits nobody and has no open follow-up, and returns what it archived.
    * A decision that no archive can hold stays: its name is not an id, or neither its name nor its date gives a year.
+   * So does a file whose text a person wrote or added to, since an archive keeps only the fields.
    * Each archive is written whole before the files it replaces are deleted. A file that changed meanwhile stays, and
    * so does a copy in the state directory that has moved further along, so the answer it holds wins over the record.
    */
@@ -382,6 +391,7 @@ export class DecisionLog {
         if ('archive' in own) continue;
         const { markdown, decision } = this.load(name, own) ?? {};
         if (markdown === undefined || decision === undefined || !compactable(decision, now)) continue;
+        if (holdsOwnText(markdown, decision)) continue;
         const year = DATED.exec(name)?.[1] ?? YEAR.exec(decision.decidedAt)?.[0];
         if (year === undefined || !ID_PATTERN.test(decision.id)) continue;
         years.set(year, [...(years.get(year) ?? []), { name, path: own.file, snapshot: markdown, decision }]);

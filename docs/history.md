@@ -116,7 +116,7 @@ Archived 2026-03-02-email-queue in decisions/archive/2026.md
 Review the archive and the deleted files, then commit them.
 ```
 
-Archived decisions keep their id, and `log`, `why` and your agents still find them.
+Archived decisions keep their id, and `log`, `why` and your agents still find them. A file with text that you wrote or added stays where it is, because an archive keeps only the fields.
 
 If `fyi` notes fill the folder, set `priorities: { fyi: { file: false } }` in `NOTMYCALL.yml`. Each note then waits in the inbox and becomes a file only when someone answers it.
 

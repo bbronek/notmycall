@@ -131,7 +131,9 @@ export const TEXTS = {
   'cli.command_unknown': 'There is no command {name}. Did you mean {suggestion}?',
   'cli.compact_commit': 'Review the archive and the deleted files, then commit them.',
   'cli.compact_moved': 'Archived {id} in {file}',
-  'cli.compact_none': 'No decision is superseded, and no fyi decision is older than {days} days, so nothing moved.',
+  'cli.compact_none':
+    'Nothing moved: no superseded decision and no fyi decision older than {days} days can go into an archive. ' +
+    'A file with text of your own stays where it is.',
   'cli.defer_done': 'Deferred {id}. The agent sees your reason and will not assume an answer.',
   'cli.diff_added': 'Added:',
   'cli.diff_changed': 'Changed:',
