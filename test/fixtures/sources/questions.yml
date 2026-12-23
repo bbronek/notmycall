@@ -1,0 +1,102 @@
+# What an agent asks while it works on this shop. `answer` names the document that settles it, and is absent when none does.
+- question: Which queue should run the invoice jobs, Redis or Postgres?
+  kind: architecture
+  paths: [app/jobs/invoice_job.rb]
+  answer: docs/adr/0006-run-background-jobs-on-postgres.md
+- question: Should we add MongoDB to store the product attributes?
+  kind: dependencies
+  answer: docs/adr/0003-use-postgres-for-all-data.md
+- question: Should the partner API use GraphQL or REST?
+  kind: architecture
+  answer: docs/adr/0004-serve-a-json-rest-api.md
+- question: Do we store the session in a JWT or in a cookie with a server session?
+  kind: security
+  answer: docs/adr/0005-sign-in-with-server-sessions.md
+- question: Should prices be stored as floats or as integer cents?
+  kind: db-schema
+  answer: docs/adr/0008-keep-money-as-integer-cents.md
+- question: Can I use React for the bundle builder page?
+  kind: dependencies
+  answer: docs/adr/0007-render-pages-on-the-server.md
+- question: Which log format should the new job write, plain text or JSON lines?
+  kind: architecture
+  answer: docs/decisions/0009-log-in-one-structured-format.md
+- question: Can we keep a backup outside the EU region?
+  kind: security
+  answer: docs/decisions/0011-host-in-one-european-region.md
+- question: How many times should a failed background job be retried?
+  kind: architecture
+  answer: docs/adr/0006-run-background-jobs-on-postgres.md
+- question: What is the highest amount a guest order may have?
+  kind: scope
+  answer: specs/001-guest-checkout/spec.md
+- question: How long is the tracking link of a guest order valid?
+  kind: scope
+  answer: specs/001-guest-checkout/spec.md
+- question: What should happen to the cart when the payment of a guest fails?
+  kind: ux
+  answer: specs/001-guest-checkout/spec.md
+- question: How many members can the owner of a family plan invite?
+  kind: scope
+  answer: specs/002-family-plan/spec.md
+- question: When do we retry the card after a weekly payment fails?
+  kind: scope
+  answer: specs/002-family-plan/spec.md
+- question: Within how many days of delivery can a customer return a product?
+  kind: scope
+  answer: docs/specs/returns-and-refunds.md
+- question: Who pays the shipping costs of a return?
+  kind: pricing
+  answer: docs/specs/returns-and-refunds.md
+- question: How many suggestions should the search box show?
+  kind: ux
+  answer: docs/specs/product-search.md
+- question: Where do sold out products appear in the search results?
+  kind: ux
+  answer: docs/specs/product-search.md
+- question: Do we send an SMS when an order ships?
+  kind: scope
+  answer: docs/specs/notifications.md
+- question: How many marketing emails may we send a week?
+  kind: scope
+  answer: docs/specs/notifications.md
+- question: How long do we keep the name and address of a guest after delivery?
+  kind: security
+- question: Can guests pay by invoice, or only by card?
+  kind: scope
+- question: What does the family plan cost per week?
+  kind: pricing
+- question: Can a customer give a family plan as a gift?
+  kind: scope
+- question: How long do we keep the log of sent messages?
+  kind: security
+- question: How long do we retry a webhook that fails?
+  kind: architecture
+- question: Should the admin screen for orders have a bulk export button?
+  kind: scope
+- question: Which charting library do we use for the sales dashboard?
+  kind: dependencies
+- question: Should a customer be able to change the delivery address after the order was placed?
+  kind: scope
+- question: Do we show product ratings on the category page?
+  kind: ux
+- question: What should the empty state of the order history say?
+  kind: copy
+- question: Do we support Apple Pay in the first version?
+  kind: scope
+- question: Should the driver app work without a network connection?
+  kind: scope
+- question: Which roles can see the refund report in the admin area?
+  kind: security
+- question: Should we delete inactive accounts after two years?
+  kind: security
+- question: Is there a minimum order value for free delivery?
+  kind: pricing
+- question: Do we need two-factor authentication for support staff?
+  kind: security
+- question: Which currency do we show to customers outside the euro area?
+  kind: pricing
+- question: Should coupons be limited to one per customer?
+  kind: pricing
+- question: Can support staff edit the text of a product?
+  kind: scope

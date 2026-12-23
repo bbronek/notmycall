@@ -4,11 +4,11 @@ import { DEFAULTS } from './defaults.js';
 
 const run = promisify(execFile);
 
-/** Resolves to what git prints, and rejects when git fails. */
-export type Git = (args: readonly string[], cwd: string) => Promise<string>;
+/** Resolves to what git prints, and rejects when git fails or takes longer than `timeoutMs`. */
+export type Git = (args: readonly string[], cwd: string, timeoutMs?: number) => Promise<string>;
 
-export const git: Git = async (args, cwd) => {
-  const options = { cwd, encoding: 'utf8', maxBuffer: DEFAULTS.history.gitOutputBytes } as const;
+export const git: Git = async (args, cwd, timeout = 0) => {
+  const options = { cwd, encoding: 'utf8', maxBuffer: DEFAULTS.history.gitOutputBytes, timeout } as const;
   const { stdout } = await run('git', ['-c', 'core.quotePath=false', '--literal-pathspecs', ...args], options);
   return stdout;
 };

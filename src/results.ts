@@ -1,3 +1,4 @@
+import { sourceFields } from './consult.js';
 import type { CheckResult, FindResult, RecordResult, WhoResult, WithFollowUps } from './engine.js';
 import type { BranchCheck, SlackProof, UndecidedArea } from './ci.js';
 import type { Commit } from './git.js';
@@ -16,7 +17,17 @@ import type {
 import { toFields } from './record.js';
 import { foundDecision } from './search.js';
 import { text } from './texts.js';
-import type { AgentAnswer, AgentDecider, Area, AskResult, Decision, Related, Ticket } from './types.js';
+import type {
+  AgentAnswer,
+  AgentDecider,
+  Area,
+  AskResult,
+  Decision,
+  DecideSource,
+  FoundSource,
+  Related,
+  Ticket,
+} from './types.js';
 import { isoTime } from './values.js';
 
 export type Flat = Record<string, unknown>;
@@ -43,22 +54,26 @@ function listed({ id, state, question, decision, decidedBy, decidedAt, file, rev
   };
 }
 
+const listedSources = (sources: FoundSource[] | undefined) => sources && { sources: sources.map(sourceFields) };
+
 const commit = ({ sha, at, author, subject }: Commit): Flat => ({ sha, at, author, subject });
 
 export function whyResult(paths: PathHistory[], today: string): Flat {
   const decided = (decisions: Decision[]) => decisions.map((decision) => listed(foundDecision(decision, today)));
-  const found = paths.some(({ decisions, committed }) => decisions.length + committed.length > 0);
+  const named = paths.some(({ sources = [] }) => sources.length > 0);
+  const found = named || paths.some(({ decisions, committed }) => decisions.length + committed.length > 0);
   const status = found ? 'found' : 'none';
   return {
     status,
-    paths: paths.map(({ path, decisions, commits, committed, git }) => ({
+    paths: paths.map(({ path, decisions, sources, commits, committed, git }) => ({
       path,
       decisions: decided(decisions),
+      ...listedSources(sources),
       commits: commits.map(({ decisions: ids, ...rest }) => ({ ...commit(rest), decisions: ids })),
       committed: decided(committed),
       git,
     })),
-    next: text(`next.${status}`),
+    next: text(named ? 'next.found_sources' : `next.${status}`),
   };
 }
 
@@ -225,7 +240,7 @@ export function askResult(result: AskResult): Flat {
   const { status, next } = result;
   switch (result.status) {
     case 'review_existing':
-      return { status, related: result.related.map(listed), next };
+      return { status, related: result.related.map(listed), ...listedSources(result.sources), next };
     case 'assumed': {
       const { decision, route } = result;
       return {
@@ -272,7 +287,8 @@ export function askResult(result: AskResult): Flat {
 
 export function findResult(result: FindResult): Flat {
   if (result.status === 'refused') return askResult(result);
-  return { status: result.status, decisions: result.decisions.map(listed), next: result.next };
+  const { status, decisions, sources, next } = result;
+  return { status, decisions: decisions.map(listed), ...listedSources(sources), next };
 }
 
 export function whoResult(result: WhoResult): Flat {
@@ -301,7 +317,7 @@ export function checkResult(result: CheckResult): Flat {
 }
 
 /** A question as the decide request of the adapter contract carries it, with options numbered from 1. */
-function decideRequest(ticket: Ticket): Flat {
+function decideRequest(ticket: Ticket, sources: DecideSource[]): Flat {
   const { id, title, question, options, recommendation, context, kind, paths, area, priority, whyUrgent } = ticket;
   const recommended = typeof recommendation === 'number' ? recommendation + 1 : recommendation;
   const asked = { id, title, question, options, recommendation: recommended, context, kind, paths, area, priority };
@@ -310,13 +326,14 @@ function decideRequest(ticket: Ticket): Flat {
     op: 'decide',
     ticket: { ...asked, whyUrgent },
     route: { decider: ticket.decider, because: ticket.because },
-    sources: [],
+    sources,
   };
 }
 
-export function questionsResult(tickets: Ticket[], { answerWithinMs }: AgentDecider): Flat {
-  const questions = tickets.map((ticket) => ({
-    ...decideRequest(ticket),
+/** `sources` holds what the documents say about each ticket, in the same order. */
+export function questionsResult(tickets: Ticket[], sources: DecideSource[][], { answerWithinMs }: AgentDecider): Flat {
+  const questions = tickets.map((ticket, index) => ({
+    ...decideRequest(ticket, sources[index] ?? []),
     asked_by: ticket.askedBy,
     asked_at: ticket.askedAt,
     answer_by: isoTime(new Date(Date.parse(ticket.askedAt) + answerWithinMs)),

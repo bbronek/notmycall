@@ -139,4 +139,27 @@ describe('notmycall why', { timeout: 30_000 }, () => {
       stderr: '',
     });
   });
+
+  it('shows the ADRs and specs that name the path, in why and in log', () => {
+    const config = fixture('config', 'example.yml');
+    repo = cliRepo(`${config}\nsources:\n  adrs: [docs/adr/*.md]\n  specs: [specs/*.md]\n`);
+    repo.write(
+      'docs/adr/0004-serve-rest.md',
+      '# 4. Serve REST\n\nDate: 2026-02-03\n\n## Status\n\nAccepted\n\nAmended by [9. Add pages](0009.md)\n\n' +
+        '## Decision\n\nControllers live in `app/api/`.\n',
+    );
+    repo.write('specs/export.md', '# Export\n\n## Format\n\nThe export is a CSV\u001b[31m file.\n');
+    const adr =
+      'docs/adr/0004-serve-rest.md:11   ADR   accepted   2026-02-03\nServe REST > Decision\n' +
+      'Amended by 9. Add pages\nControllers live in `app/api/`.\n';
+
+    const why = binary.run(repo.root, ['why', 'app/api/orders.rb']);
+    const { paths } = JSON.parse(binary.run(repo.root, ['why', 'app/api/orders.rb', '--json']).stdout);
+    const log = binary.run(repo.root, ['log', 'export format']);
+
+    expect(why.stdout).toContain(`${text('cli.why_sources', { path: 'app/api/orders.rb' })}\n\n${adr}`);
+    expect(paths[0].sources).toMatchObject([{ source: 'adr', line: 11, amended_by: '9. Add pages' }]);
+    expect(log).toMatchObject({ status: 0, stdout: expect.stringMatching(/^specs\/export\.md:5   spec\nExport > Format\n/) });
+    expect(log.stdout).not.toContain('\u001b');
+  });
 });

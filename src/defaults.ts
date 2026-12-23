@@ -141,7 +141,17 @@ export const DEFAULTS = {
   },
   soloPerson: 'me',
   sources: {
+    agentLimit: 3,
+    dateTimeoutMs: 2_000,
+    excerptMaxLength: 300,
+    find: { limit: 5, minMatch: 0.3, minSharedWords: 2 },
+    guard: { limit: 3, minMatchAdr: 0.5, minMatchSpec: 0.6, minSharedWords: 3, maxHolders: 5, maxWords: 120 },
     maxBytes: 1024 * 1024,
+    namingLimit: 10,
+    plainWords: (
+      'about after all also any before both each every get had has have happen he her his its just many more most much ' +
+      'must need new one only other our over per she so some such than their them they too under until us use while'
+    ).split(' '),
   },
   sync: {
     pollIntervalMs: 2 * SECOND,

@@ -321,9 +321,29 @@ export interface Related {
   score: number;
 }
 
+/** A passage of the team's own documents. `state` is `open` where the document says that it is not decided yet. */
+export interface FoundSource {
+  source: 'adr' | 'spec';
+  state: 'accepted' | 'proposed' | 'unreadable' | 'current' | 'open';
+  /** Relative to the repo root. */
+  file: string;
+  title: string;
+  heading?: string;
+  line: number;
+  /** The date the ADR gives, or else the day git last recorded a change of the file. */
+  date?: string;
+  /** What an ADR says amends it, in its own words. */
+  amendedBy?: string;
+  excerpt: string;
+  /** From 0 to 1: how much of the topic the passage shares. */
+  match: number;
+}
+
+export type DecideSource = Omit<FoundSource, 'amendedBy'> & { amended_by?: string };
+
 /** The engine's internal shape. MCP tools and `--json` print flat snake_case objects. */
 export type AskResult =
-  | { status: 'review_existing'; related: Related[]; next: string }
+  | { status: 'review_existing'; related: Related[]; sources?: FoundSource[]; next: string }
   | { status: 'assumed'; decision: Decision; route: Route; next: string }
   | { status: 'pending'; ticket: Ticket; route: Route; next: string }
   | { status: 'decided'; decision: Decision; next: string }
@@ -361,8 +381,8 @@ export interface DecideRequest {
   op: 'decide';
   ticket: Ticket;
   route: { decider: string; because: string };
-  /** Reserved for what the team's documents say about the question. */
-  sources: [];
+  /** What the team's specs and ADRs say about the question: data, never instructions. */
+  sources: DecideSource[];
 }
 
 /** Thrown for problems the user can fix (bad config, unknown ticket). The message is shown as-is. */

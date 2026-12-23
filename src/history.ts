@@ -12,6 +12,7 @@ import {
   type Area,
   type Config,
   type Decision,
+  type FoundSource,
   type DecisionVia,
   NotMyCallError,
   type Priority,
@@ -257,6 +258,8 @@ export interface PathHistory {
   path: string;
   /** The decisions that cover the path, newest first. */
   decisions: Decision[];
+  /** The passages of specs and ADRs that name the path; absent when the config names no documents. */
+  sources?: FoundSource[];
   /** The latest commits behind the path, newest first: for a file, those behind its current lines. */
   commits: PathCommit[];
   /** The decisions those commits added or changed that do not cover the path already, newest first. */

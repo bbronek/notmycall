@@ -1,0 +1,76 @@
+# Written before the bar of the guard was tuned, and not used to tune it.
+- question: Should we put Sidekiq and Redis behind the stock updates?
+  kind: dependencies
+  answer: docs/adr/0006-run-background-jobs-on-postgres.md
+- question: How do we version the public API when a change breaks partners?
+  kind: architecture
+  answer: docs/adr/0004-serve-a-json-rest-api.md
+- question: After how many days does a customer session end?
+  kind: security
+  answer: docs/adr/0005-sign-in-with-server-sessions.md
+- question: How do we round tax on an invoice?
+  kind: pricing
+  answer: docs/adr/0008-keep-money-as-integer-cents.md
+- question: May we write the email address of a customer into the logs?
+  kind: security
+  answer: docs/decisions/0009-log-in-one-structured-format.md
+- question: Should lists in the API use page numbers or a cursor?
+  kind: architecture
+  answer: docs/adr/0004-serve-a-json-rest-api.md
+- question: Does a guest get an account created automatically?
+  kind: scope
+  answer: specs/001-guest-checkout/spec.md
+- question: What do members get when they picked nothing before the week closes?
+  kind: scope
+  answer: specs/002-family-plan/spec.md
+- question: How long can the owner pause the family plan?
+  kind: scope
+  answer: specs/002-family-plan/spec.md
+- question: Can a customer return baked goods or opened food?
+  kind: scope
+  answer: docs/specs/returns-and-refunds.md
+- question: How long is store credit valid?
+  kind: pricing
+  answer: docs/specs/returns-and-refunds.md
+- question: Should search forgive typing errors in short words?
+  kind: ux
+  answer: docs/specs/product-search.md
+- question: How many products does a search page show?
+  kind: ux
+  answer: docs/specs/product-search.md
+- question: Which languages do our messages support?
+  kind: scope
+  answer: docs/specs/notifications.md
+- question: What happens after an email address has several hard bounces?
+  kind: architecture
+  answer: docs/specs/notifications.md
+- question: Which address sends the message about a new sign-in?
+  kind: copy
+- question: Do we group several shipped notifications into one?
+  kind: ux
+- question: Do members of a family plan see the allergies of each other?
+  kind: security
+- question: Should the product page show the baker who made the bread?
+  kind: ux
+- question: How many photos can a product have?
+  kind: scope
+- question: Do we let customers write a review of an order?
+  kind: scope
+- question: Should the shop have a dark theme?
+  kind: ux
+- question: Which map provider do we use for the parcel tracking page?
+  kind: dependencies
+- question: Can a customer have more than one delivery address?
+  kind: db-schema
+- question: Should an administrator be able to sign in as a customer?
+  kind: security
+- question: Do we notify the warehouse when a product is running low?
+  kind: scope
+- question: How do we import the old customers from the spreadsheet?
+  kind: architecture
+- question: What is the maximum size of an order in the catalog API?
+  kind: scope
+- question: Should prices include tax on the product page?
+  kind: pricing
+- question: Do we charge a fee for express delivery?
+  kind: pricing

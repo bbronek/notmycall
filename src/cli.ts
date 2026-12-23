@@ -29,6 +29,7 @@ import {
   repoRoot,
   whoAmI,
 } from './config.js';
+import { dated, sourceDocuments, sourcesForAgent } from './consult.js';
 import { DecisionLog, renderDecision } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
 import { Engine, type SyncResult } from './engine.js';
@@ -37,6 +38,7 @@ import { CONFIG_TOPIC, configTopic, guideTopics, isTopic, renderGuide, TOPICS } 
 import * as history from './history.js';
 import type { AgentName } from './init.js';
 import { BIN, CONFIG_FILE, ENV_PREFIX } from './names.js';
+import { sourcesNaming } from './passages.js';
 import { ID_PATTERN, KIND_PATTERN } from './record.js';
 import {
   askResult,
@@ -66,7 +68,9 @@ import {
   type AgentDecider,
   type AskResult,
   type Config,
+  type DecideSource,
   type Decision,
+  type FoundSource,
   NotMyCallError,
   PRIORITIES,
   type Priority,
@@ -218,6 +222,18 @@ function block(found: Related): string[] {
   const note = found.note === undefined ? [] : [text('cli.found_note', { note: found.note })];
   const told = [text('cli.found_question', { question: found.question }), ...answer, ...note];
   return [printable(head.join('   ')), ...told.map((line) => line.trim().replaceAll('\n', '\n     '))];
+}
+
+function sourceBlock({ source, state, file, line, title, heading, date, amendedBy, excerpt }: FoundSource): string[] {
+  const standing = state === 'current' ? [] : [text(`cli.source_${state}`)];
+  const head = [`${file}:${line}`, text(`cli.source_${source}`), ...standing, ...(date === undefined ? [] : [date])];
+  const place = heading === undefined || heading === title ? title : `${title} > ${heading}`;
+  const amended = amendedBy === undefined ? [] : [text('cli.source_amended', { by: amendedBy })];
+  return [head.join('   '), place, ...amended, excerpt].map(printable);
+}
+
+function foundBlocks(decisions: Related[], sources: FoundSource[] = []): string[] {
+  return spaced([...decisions.map(block), ...sources.map(sourceBlock)]);
 }
 
 /** Joins groups of lines with an empty line between them. */
@@ -376,7 +392,7 @@ async function who(args: string[]): Promise<number> {
   return 0;
 }
 
-function decideRequest(ticket: Ticket, { answerWithinMs }: AgentDecider) {
+function decideRequest(ticket: Ticket, sources: DecideSource[], { answerWithinMs }: AgentDecider) {
   const { id, title, question, options, recommendation, context, kind, paths, priority, decider, because } = ticket;
   const suggested = typeof recommendation === 'number' ? recommendation + 1 : recommendation;
   return {
@@ -384,7 +400,7 @@ function decideRequest(ticket: Ticket, { answerWithinMs }: AgentDecider) {
     op: 'decide',
     ticket: { id, title, question, options, recommendation: suggested, context, kind, paths, priority },
     route: { decider, because },
-    sources: [],
+    sources,
     asked_by: ticket.askedBy ?? DEFAULTS.askedBy,
     asked_at: ticket.askedAt,
     answer_by: new Date(Date.parse(ticket.askedAt) + answerWithinMs).toISOString(),
@@ -412,7 +428,11 @@ async function agentInbox(key: string, as: string | undefined, asJson: boolean):
     print(inboxLines(tickets));
     return 0;
   }
-  const questions = tickets.map((ticket) => decideRequest(ticket, decider));
+  const root = await repoRoot(cwd);
+  const documents = tickets.length === 0 ? undefined : sourceDocuments(root, await loadConfig(cwd));
+  const questions = await Promise.all(
+    tickets.map(async (ticket) => decideRequest(ticket, await sourcesForAgent(root, documents, ticket), decider)),
+  );
   const next = text('cli.agent_next', { bin: BIN, agent: key });
   print([JSON.stringify({ status: 'open', questions, next }, null, 2)]);
   return 0;
@@ -634,7 +654,7 @@ async function ask(args: string[]): Promise<number> {
   if (values.json) return json(flatResult(result, askResult));
   switch (result.status) {
     case 'review_existing':
-      print([...spaced(result.related.map(block)), '', text('cli.ask_review_existing')]);
+      print([...foundBlocks(result.related, result.sources), '', text('cli.ask_review_existing')]);
       return 0;
     case 'assumed': {
       const undelivered = result.next === text('next.assumed') ? [] : [result.next];
@@ -913,7 +933,8 @@ async function log(args: string[]): Promise<number> {
   }
   if (values.json) return json(flatResult(result, findResult));
   if (result.status === 'refused') return refused(result);
-  if (result.decisions.length > 0) print(query === '' ? listLines(result.decisions) : spaced(result.decisions.map(block)));
+  const { decisions, sources = [] } = result;
+  if (decisions.length + sources.length > 0) print(query === '' ? listLines(decisions) : foundBlocks(decisions, sources));
   else if (query !== '') print([text('cli.log_none', { query })]);
   else print([kept === undefined ? text('cli.log_empty') : text('cli.log_none_filtered')]);
   return 0;
@@ -925,6 +946,7 @@ function explained(found: history.PathHistory, day: string): string[] {
     found.decisions.length === 0
       ? [text('cli.why_none', { path })]
       : [text('cli.why_decisions', { path }), '', ...decisionBlocks(found.decisions, day)];
+  if (found.sources?.length) lines.push('', text('cli.why_sources', { path }), '', ...foundBlocks([], found.sources));
   if (!found.git) return [...lines, '', text('cli.why_no_git')];
   if (found.commits.length === 0) return [...lines, '', text('cli.why_no_commits', { path })];
   const commits = commitLines(found.commits).map((line, index) => {
@@ -949,7 +971,12 @@ async function why(args: string[]): Promise<number> {
   const paths = positionals.map(insideRepo);
   const { config, decisions, context } = await records();
   const found: history.PathHistory[] = [];
-  for (const path of paths) found.push(await history.why(path, decisions, config.areas, context));
+  const documents = sourceDocuments(context.root, config);
+  for (const path of paths) {
+    const behind = await history.why(path, decisions, config.areas, context);
+    if (documents) behind.sources = await dated(context.root, sourcesNaming(documents, path, DEFAULTS.sources.namingLimit));
+    found.push(behind);
+  }
   const day = today();
   if (values.json) return json(whyResult(found, day));
   print(spaced(found.map((path) => explained(path, day))));

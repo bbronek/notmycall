@@ -85,6 +85,16 @@ describe('notmycall inbox and answer for an agent decider', { timeout: 30_000 },
     expect(next).toBe(text('cli.agent_next', { bin: 'notmycall', agent: 'cto' }));
   });
 
+  it('lists with each question what the ADRs say about it', () => {
+    repo = cliRepo(`${peopleAndAgents()}\nsources:\n  adrs: [docs/adr/*.md]\n`);
+    repo.write('docs/adr/7.md', '# 7. Retry failed webhooks\n\n## Status\n\nAccepted\n\n## Decision\n\nWe retry three times.\n');
+    notmycall(...retries, '--confirm-new');
+
+    const { questions } = JSON.parse(notmycall('inbox', '--agent', 'cto', '--json').stdout);
+
+    expect(questions[0].sources).toMatchObject([{ source: 'adr', file: 'docs/adr/7.md', line: 7 }]);
+  });
+
   it("records an agent decider's answer for its owner to confirm", () => {
     const id = asked();
 

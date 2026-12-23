@@ -6,7 +6,8 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod';
 import { AgentInbox } from './agents/inbox.js';
-import { loadConfig } from './config.js';
+import { loadConfig, repoRoot } from './config.js';
+import { sourceDocuments, sourcesForAgent } from './consult.js';
 import { Engine, type EngineOptions, type WithFollowUps } from './engine.js';
 import { configExplained, guideTopics, renderGuide } from './guide.js';
 import { CONFIG_FILE, ENV_PREFIX, PACKAGE } from './names.js';
@@ -247,8 +248,12 @@ function registerDeciderTools(server: McpServer, options: ServerOptions, engine:
     'list_questions',
     { description: text('tool.list_questions'), inputSchema: listQuestionsInput },
     async ({ limit }) => {
-      const questions = await new AgentInbox(await stateDir(cwd)).questions(decider.key);
-      return plain(questionsResult(questions.slice(0, limit), decider));
+      const questions = (await new AgentInbox(await stateDir(cwd)).questions(decider.key)).slice(0, limit);
+      const root = await repoRoot(cwd);
+      const config = questions.length === 0 ? undefined : await configIfValid(cwd);
+      const documents = config && sourceDocuments(root, config);
+      const sources = await Promise.all(questions.map((ticket) => sourcesForAgent(root, documents, ticket)));
+      return plain(questionsResult(questions, sources, decider));
     },
   );
 

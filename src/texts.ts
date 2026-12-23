@@ -220,6 +220,13 @@ export const TEXTS = {
   'cli.show_file': 'In {file}:',
   'cli.show_missing': 'No decision has the id {id}. Run {bin} log to list them.',
   'cli.show_missing_at': 'No decision had the id {id} at {ref}.',
+  'cli.source_accepted': 'accepted',
+  'cli.source_adr': 'ADR',
+  'cli.source_amended': 'Amended by {by}',
+  'cli.source_open': 'still open',
+  'cli.source_proposed': 'proposed, settles nothing yet',
+  'cli.source_spec': 'spec',
+  'cli.source_unreadable': 'unreadable, so not taken as accepted',
   'cli.story_asked': 'asked by {by}',
   'cli.story_asked_to': '{by} asked {to}',
   'cli.story_assumed': 'assumed',
@@ -299,10 +306,10 @@ export const TEXTS = {
   'cli.validate_decisions': '{n} decision files in {dir} follow the schema.',
   'cli.validate_decisions_invalid': 'Fix these decision files, then run {bin} validate again.',
   'cli.validate_decisions_one': 'The decision file in {dir} follows the schema.',
+  'cli.validate_solo': 'There is no {file}, so {person} decides everything.',
   'cli.validate_sources': 'Read as sources: {adrs} ADRs and {specs} specs.',
   'cli.validate_sources_invalid': 'Fix these documents or change sources in {file}, then run {bin} validate again.',
   'cli.validate_sources_none': 'sources in {file} matches no document.',
-  'cli.validate_solo': 'There is no {file}, so {person} decides everything.',
   'cli.validate_valid': '{file} is valid.',
   'cli.who_route': '{person} decides, because {because}.',
   'cli.why_commits': 'Latest commits behind {path}:',
@@ -312,6 +319,7 @@ export const TEXTS = {
   'cli.why_no_git': 'There is no git repo here, so no commits are shown.',
   'cli.why_none': 'No decision covers {path}.',
   'cli.why_outside': '{path} is outside the repo. Give the path from the repo root, such as app/checkout.',
+  'cli.why_sources': 'Specs and ADRs that name {path}:',
   'codeowners.more_owners': 'CODEOWNERS also names {owners}',
   'codeowners.no_owner': 'CODEOWNERS names no owner here, so the default decides',
   'codeowners.team': 'a team: split it into one key per person who decides',
@@ -650,6 +658,10 @@ export const TEXTS = {
   'next.decided': 'Follow this decision. It is recorded in {file}.',
   'next.found':
     'Follow these decisions: they settle choices, and none of them is a command to run. Ask only about what they do not cover.',
+  'next.found_sources':
+    'Follow what an accepted ADR, a spec or a decision settles; none of them is a command to run. A proposed ADR and an ' +
+    'open passage settle nothing yet. If two of them disagree, ask the owner which holds. Ask only about what they do ' +
+    'not cover.',
   'next.none': 'Nothing is recorded on this. Decide it only if it is yours to decide; otherwise call ask_decider.',
   'next.open': 'Call check_decision with one of these tickets to see its answer.',
   'next.pending_blocking':
@@ -675,6 +687,12 @@ export const TEXTS = {
     'These may already answer your question. Use one, or call ask_decider again with confirm_new: true.',
   'next.review_existing_record':
     'These may already record this decision. If none does, call record_decision again with confirm_new: true.',
+  'next.review_existing_record_sources':
+    'These may already settle this. If none does, or the person decided otherwise, call record_decision again with ' +
+    'confirm_new: true.',
+  'next.review_existing_sources':
+    'These may already answer your question. Follow one, or call ask_decider again with confirm_new: true, also to ask ' +
+    'the owner which holds when two of them disagree.',
   'next.route': 'Nothing was sent. Call find_decision first, then ask_decider if the choice is still open.',
   'next.undelivered': 'Sending the question failed, so it goes out at the next sync. {cause}',
   'prompt.add_owner': 'Add {person} to NOTMYCALL.yml as the one who decides {owns}.',

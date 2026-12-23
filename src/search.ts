@@ -20,6 +20,7 @@ interface Candidate {
 }
 
 const STOP_WORDS = new Set(DEFAULTS.search.stopWords);
+const PLAIN_WORDS = new Set(DEFAULTS.sources.plainWords);
 const SUFFIXES = [...DEFAULTS.search.suffixes].sort((a, b) => b.length - a.length);
 
 export function tokenize(text: string): string[] {
@@ -35,6 +36,17 @@ export function tokenize(text: string): string[] {
 function stem(word: string): string {
   const suffix = SUFFIXES.find((ending) => word.length > ending.length && word.endsWith(ending));
   return suffix === undefined ? word : word.slice(0, -suffix.length);
+}
+
+/** The words of a text that say what it is about, in a form that inflection changes less than in `tokenize`. */
+export function topicWords(...texts: string[]): Set<string> {
+  const isPlain = (word: string) => PLAIN_WORDS.has(word.toLowerCase().replace(/[^a-z]/g, ''));
+  const words = texts.join(' ').split(/[\s/]+/).filter((word) => !isPlain(word));
+  return new Set(tokenize(words.join(' ')).map(root));
+}
+
+function root(word: string): string {
+  return word.replace(/([^aeiou])\1$/, '$1').replace(/e$/, '').replace(/(?<=..)y$/, 'i');
 }
 
 export function foundDecision(decision: Decision, today: string): Related {

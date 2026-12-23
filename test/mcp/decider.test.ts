@@ -96,6 +96,20 @@ describe('an MCP session started as an agent decider', { timeout: 30_000 }, () =
     });
   });
 
+  it('lists with each question what the ADRs say about it', async () => {
+    repo = serverRepo(`${peopleAndAgents()}\nsources:\n  adrs: [docs/adr/*.md]\n`);
+    repo.write(
+      'docs/adr/0007-webhooks.md',
+      '# 7. Retry failed webhooks\n\nDate: 2026-05-04\n\n## Status\n\nAccepted\n\n## Decision\n\nWe retry three times.\n',
+    );
+    await ask({ ...retries, confirmNew: true });
+    await connect('cto');
+
+    expect(await call('list_questions')).toMatchObject({
+      questions: [{ sources: [{ source: 'adr', file: 'docs/adr/0007-webhooks.md', excerpt: 'We retry three times.' }] }],
+    });
+  });
+
   it('lists no questions when none waits for it, and at most the limit otherwise', async () => {
     repo = serverRepo(peopleAndAgents());
     await connect('cto');

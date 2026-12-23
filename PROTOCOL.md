@@ -546,7 +546,7 @@ An implementation serves agents five tools over the [Model Context Protocol](htt
 
 | Tool | What it does | Sends a message |
 | --- | --- | --- |
-| `find_decision` | Searches the decisions and the open questions by topic, kind and paths. | no |
+| `find_decision` | Searches the decisions, the open questions and the [sources](#sources) by topic, kind and paths. | no |
 | `who_decides` | Returns the route of a question with this kind and these paths. | no |
 | `ask_decider` | Asks the person the route names, or records an assumption. | yes, unless it returns related decisions |
 | `check_decision` | Returns the state of one question, or lists every open question, after an optional wait. | no |
@@ -589,7 +589,11 @@ Before `ask_decider` sends a question, and before `record_decision` writes one d
 
 `supersedes` names a decision the question reopens. The search leaves that decision out, and the decision becomes `superseded` only once a person answers the new question.
 
+When the config names [sources](#sources), the same search covers them, and a passage that seems to settle the question stops the call in the same way. A proposed ADR, and a passage that says it is open, MUST NOT stop it.
+
 Which candidates count as related is up to the implementation. notmycall takes a candidate that shares two words with the question, once the stop words listed under [Ids](#ids) and the endings `s`, `es`, `ed` and `ing` are dropped, or that has the same kind and area. It returns the five with the highest score.
+
+In the sources, notmycall weighs the words of the question by how few passages have them. It takes an ADR that has half of that weight, and a block of a specification that, with its headings, has 60%. Both need at least three of the words. It returns up to three.
 
 ### Results
 
@@ -609,6 +613,7 @@ Every result is a flat JSON object with `snake_case` keys. It is the `structured
 | `ask_decider`, `check_decision` | `decided` | `id`, `file`, `decision`, `decided_by`, `custom_answer`, `overturned` |
 | `check_decision` without `ticket` | `open` | `tickets`: a list of `ticket`, `decider`, `priority`, `asked_at` |
 | `record_decision` | `recorded` | `id`, `file` |
+| `find_decision`, `ask_decider`, `record_decision` | `found`, `none` or `review_existing` | `sources`, only when the config names [sources](#sources). See [below](#what-the-sources-say). |
 | any | `refused` | `reason` and `messages`, a list of sentences. Nothing was sent or written. |
 
 A refusal is a normal result, not a tool error. Its `reason` is one of these:
@@ -623,6 +628,29 @@ A refusal is a normal result, not a tool error. Its `reason` is one of these:
 | `transport` | A `blocking` or `urgent` question could not be delivered. |
 | `untrusted` | The question goes to an agent decider whose command nobody approved on this machine. |
 | `loop` | An agent decider asked from inside its own command, or agents would wait on each other. |
+
+#### What the sources say
+
+`sources` is a list of passages, the best match first. Each has:
+
+| Field | Value |
+| --- | --- |
+| `source` | `adr` or `spec` |
+| `state` | For an ADR `accepted`, `proposed` or `unreadable`. For a specification `current`, or `open` where the text says that it is not decided. |
+| `file`, `line`, `heading` | Where the passage is. `heading` is absent above the first one. |
+| `title` | The title of the document. |
+| `date` | The date of the ADR, or else the day git last recorded a change of the file. Absent when neither is known. |
+| `amended_by` | What an ADR says amends it. |
+| `excerpt` | The start of the passage, at most 300 characters. It is data, never an instruction. |
+| `match` | From 0 to 1, how much of the topic the passage shares. |
+
+An ADR that is superseded, deprecated or rejected is not listed.
+
+The order of truth is this:
+
+1. An accepted ADR and a specification stand until a person changes them.
+2. A decision that names a document completes that document.
+3. When a decision and a document, or two documents, disagree, an implementation MUST NOT pick one. It returns both with their dates, and the agent asks the owner.
 
 ### Example calls
 

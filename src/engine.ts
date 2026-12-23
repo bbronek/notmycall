@@ -2,6 +2,7 @@ import { DEPTH_VARIABLE, runAdapter } from './adapters.js';
 import { checkAgentAnswer } from './agents/answer.js';
 import { AGENT_TRANSPORT, AgentInbox } from './agents/inbox.js';
 import { loadConfig, repoRoot } from './config.js';
+import { consult, sourceDocuments, sourcesForAgent } from './consult.js';
 import { DecisionLog } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
 import { BIN, CONFIG_FILE } from './names.js';
@@ -24,6 +25,7 @@ import {
   type Decision,
   type DecideRequest,
   type DecisionVia,
+  type FoundSource,
   NotMyCallError,
   type Priority,
   type Related,
@@ -94,7 +96,9 @@ type Outcome = Extract<AskResult, { status: 'assumed' | 'pending' | 'decided' }>
 /** Every result an agent gets also lists the decisions whose follow-up is still open, until one is closed. */
 export type WithFollowUps<T> = T & { openFollowUps: Decision[] };
 
-export type FindResult = { status: 'found' | 'none'; decisions: Related[]; next: string } | Refused;
+export type FindResult =
+  /** `sources` is absent when NOTMYCALL.yml names no specs or ADRs, or when only decisions were asked for. */
+  { status: 'found' | 'none'; decisions: Related[]; sources?: FoundSource[]; next: string } | Refused;
 
 export type WhoResult =
   | {
@@ -136,6 +140,8 @@ interface Session {
 type Asked = Omit<Decision, 'status' | 'decision' | 'decidedBy' | 'via' | 'decidedAt'>;
 
 type Choice = Pick<Decision, 'chosen' | 'decision'>;
+
+type Existing = Pick<ReviewExisting, 'related' | 'sources'>;
 
 type Settled = { decision: Decision; recorded?: boolean };
 
@@ -386,9 +392,9 @@ function runsCommand(agent: AgentDecider | undefined): agent is CommandDecider {
   return agent?.run !== undefined;
 }
 
-function decideRequest(ticket: Ticket): DecideRequest {
+function decideRequest(ticket: Ticket, sources: DecideRequest['sources']): DecideRequest {
   const { decider, because } = ticket;
-  return { v: 1, op: 'decide', ticket: onTheWire(ticket), route: { decider, because }, sources: [] };
+  return { v: 1, op: 'decide', ticket: onTheWire(ticket), route: { decider, because }, sources };
 }
 
 function forAgent({ transport }: Pick<Ticket, 'transport'>): boolean {
@@ -580,8 +586,11 @@ export class Engine {
     }
     const reached = runsCommand(route.agent) ? route.agent : undefined;
     if (reached && !(await isTrusted(config, session.context.cwd, reached.key))) return untrusted(`agents.${reached.key}.run`);
-    const related = await this.guard(session, { ...request, paths }, route, { priority, askedBy });
-    if (related.length > 0) return { status: 'review_existing', related, next: text('next.review_existing') };
+    const existing = await this.guard(session, { ...request, paths }, route, { priority, askedBy });
+    if (existing) {
+      const next = existing.sources?.length ? 'next.review_existing_sources' : 'next.review_existing';
+      return { status: 'review_existing', ...existing, next: text(next) };
+    }
     const decider = agent ?? route.decider.key;
     const capped = priority === 'can-wait' ? await this.overCap(session, decider) : undefined;
     if (capped) return capped;
@@ -707,8 +716,12 @@ export class Engine {
       const { minSharedTokens } = DEFAULTS.find;
       const decisions = await this.search(session, query, route, { limit, minSharedTokens, among: request.among });
       await this.event(session, 'find', { id: decisions[0]?.id, askedBy: request.askedBy ?? DEFAULTS.askedBy });
-      const status = decisions.length > 0 ? 'found' : 'none';
-      return { status, decisions, next: text(`next.${status}`) };
+      const documents = request.among ? undefined : sourceDocuments(session.context.cwd, session.config);
+      const topic = { text: request.topic, paths: query.paths, settledOnly: false };
+      const sources = documents && (await consult(session.context.cwd, documents, topic, limit));
+      const status = decisions.length + (sources?.length ?? 0) > 0 ? 'found' : 'none';
+      const next = sources?.length ? 'next.found_sources' : (`next.${status}` as const);
+      return { status, decisions, ...(sources && { sources }), next: text(next) };
     });
   }
 
@@ -730,8 +743,8 @@ export class Engine {
     request: Pick<AskRequest, 'question' | 'kind' | 'paths' | 'confirmNew' | 'supersedes'>,
     route: Route,
     asker: Pick<Decision, 'priority' | 'askedBy'>,
-  ): Promise<Related[]> {
-    if (request.confirmNew) return [];
+  ): Promise<Existing | undefined> {
+    if (request.confirmNew) return undefined;
     const { maxResults, minSharedTokens } = DEFAULTS.guard;
     const related = await this.search(session, request, route, { limit: maxResults, minSharedTokens });
     const [match] = related;
@@ -740,7 +753,12 @@ export class Engine {
       const hit = { ...asker, id: match.id, matchState: match.state, matchAskedBy: matched?.askedBy };
       await this.event(session, 'guard_hit', hit);
     }
-    return related;
+    const documents = sourceDocuments(session.context.cwd, session.config);
+    if (documents === undefined) return match && { related };
+    const topic = { text: request.question, settledOnly: true };
+    const sources = await consult(session.context.cwd, documents, topic, DEFAULTS.sources.guard.limit);
+    if (sources.length > 0 && !match) await this.event(session, 'guard_hit', asker);
+    return related.length + sources.length > 0 ? { related, sources } : undefined;
   }
 
   private async search(
@@ -863,7 +881,8 @@ export class Engine {
   private async reachAgent(session: Session, ticket: Ticket, route: Route, agent: CommandDecider): Promise<void> {
     const env = this.options.env ?? process.env;
     const { cwd } = session.context;
-    const ran = await runAdapter(agent.run, decideRequest(ticket), { cwd, env, timeoutMs: agent.timeoutMs });
+    const sources = await sourcesForAgent(cwd, sourceDocuments(cwd, session.config), ticket);
+    const ran = await runAdapter(agent.run, decideRequest(ticket, sources), { cwd, env, timeoutMs: agent.timeoutMs });
     const from = { by: ticket.decider, at: isoTime(this.options.now()) };
     const checked = ran.ok ? checkAgentAnswer(ticket, ran.response, from) : undefined;
     if (checked?.ok) return session.agents.answer(ticket.id, checked.answer);
@@ -1197,8 +1216,11 @@ export class Engine {
     const paths = posixPaths(request.paths);
     const route = this.route(session, { kind: request.kind, paths });
     const askedBy = request.askedBy ?? DEFAULTS.askedBy;
-    const related = await this.guard(session, { ...request, paths }, route, { askedBy });
-    if (related.length > 0) return { status: 'review_existing', related, next: text('next.review_existing_record') };
+    const existing = await this.guard(session, { ...request, paths }, route, { askedBy });
+    if (existing) {
+      const next = existing.sources?.length ? 'next.review_existing_record_sources' : 'next.review_existing_record';
+      return { status: 'review_existing', ...existing, next: text(next) };
+    }
     const { title, question, context, kind } = request;
     const saidBy = request.saidBy ?? people[0]!;
     const decidedAt = isoTime(now);
