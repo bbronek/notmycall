@@ -57,7 +57,7 @@ import {
   whoResult,
   whyResult,
 } from './results.js';
-import { foundDecision } from './search.js';
+import { foundDecision, foundTicket } from './search.js';
 import { findSecret } from './secrets.js';
 import { readSources } from './sources.js';
 import { PRIVATE_DIR, readEvents, stateDir, TicketStore } from './state.js';
@@ -197,6 +197,7 @@ function waiting(ticket: Ticket, now: number): string[] {
     const key = proceeding ? 'cli.inbox_proceeding_text' : 'cli.inbox_recommended_text';
     lines.push(text(key, { answer: recommendation }));
   }
+  if (ticket.origin !== undefined) lines.push(text('cli.origin', { origin: ticket.origin }));
   if (ticket.whyUrgent !== undefined) lines.push(text('cli.inbox_urgent', { reason: ticket.whyUrgent }));
   if (ticket.deferred !== undefined) lines.push(text('cli.inbox_deferred', { reason: ticket.deferred.reason }));
   return [head.join('   '), question, ...lines];
@@ -220,7 +221,8 @@ function block(found: Related): string[] {
   const head = [found.id, standing(found), ...(found.reviewDue ? [text('cli.found_review_due')] : [])];
   const answer = found.decision === undefined ? [] : [text('cli.found_answer', { decision: found.decision })];
   const note = found.note === undefined ? [] : [text('cli.found_note', { note: found.note })];
-  const told = [text('cli.found_question', { question: found.question }), ...answer, ...note];
+  const origin = found.origin === undefined ? [] : [text('cli.origin', { origin: found.origin })];
+  const told = [text('cli.found_question', { question: found.question }), ...answer, ...note, ...origin];
   return [printable(head.join('   ')), ...told.map((line) => line.trim().replaceAll('\n', '\n     '))];
 }
 
@@ -393,13 +395,13 @@ async function who(args: string[]): Promise<number> {
 }
 
 function decideRequest(ticket: Ticket, sources: DecideSource[], { answerWithinMs }: AgentDecider) {
-  const { id, title, question, options, recommendation, context, kind, paths, priority, decider, because } = ticket;
+  const { id, title, question, options, recommendation, context, kind, paths, origin, priority } = ticket;
   const suggested = typeof recommendation === 'number' ? recommendation + 1 : recommendation;
   return {
     v: 1,
     op: 'decide',
-    ticket: { id, title, question, options, recommendation: suggested, context, kind, paths, priority },
-    route: { decider, because },
+    ticket: { id, title, question, options, recommendation: suggested, context, kind, paths, origin, priority },
+    route: { decider: ticket.decider, because: ticket.because },
     sources,
     asked_by: ticket.askedBy ?? DEFAULTS.askedBy,
     asked_at: ticket.askedAt,
@@ -629,6 +631,7 @@ async function ask(args: string[]): Promise<number> {
       context: { type: 'string' },
       kind: { type: 'string' },
       path: { type: 'string', multiple: true },
+      origin: { type: 'string' },
       priority: { type: 'string' },
       'why-urgent': { type: 'string' },
       'confirm-new': { type: 'boolean' },
@@ -645,6 +648,7 @@ async function ask(args: string[]): Promise<number> {
     context: values.context,
     kind: kindOption(values.kind),
     paths: values.path,
+    origin: values.origin,
     priority: priorityOption(values.priority),
     whyUrgent: values['why-urgent'],
     confirmNew: values['confirm-new'],
@@ -946,6 +950,7 @@ function explained(found: history.PathHistory, day: string): string[] {
     found.decisions.length === 0
       ? [text('cli.why_none', { path })]
       : [text('cli.why_decisions', { path }), '', ...decisionBlocks(found.decisions, day)];
+  if (found.questions?.length) lines.push('', text('cli.why_questions', { path }), '', ...foundBlocks(found.questions));
   if (found.sources?.length) lines.push('', text('cli.why_sources', { path }), '', ...foundBlocks([], found.sources));
   if (!found.git) return [...lines, '', text('cli.why_no_git')];
   if (found.commits.length === 0) return [...lines, '', text('cli.why_no_commits', { path })];
@@ -969,11 +974,14 @@ async function why(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: 'boolean' } } });
   if (positionals.length === 0) throw new UsageError(text('cli.arguments', { bin: BIN, command: 'why', expected: '<path>...' }));
   const paths = positionals.map(insideRepo);
-  const { config, decisions, context } = await records();
+  const { config, state, decisions, context } = await records();
+  const recorded = new Set(decisions.map(({ id }) => id));
+  const open = (await new TicketStore(state).list()).filter(({ id }) => !recorded.has(id));
   const found: history.PathHistory[] = [];
   const documents = sourceDocuments(context.root, config);
   for (const path of paths) {
     const behind = await history.why(path, decisions, config.areas, context);
+    behind.questions = open.filter((ticket) => history.completes(ticket, path)).map(foundTicket);
     if (documents) behind.sources = await dated(context.root, sourcesNaming(documents, path, DEFAULTS.sources.namingLimit));
     found.push(behind);
   }

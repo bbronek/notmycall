@@ -39,6 +39,7 @@ const record = z.looseObject({
   kind: z.string().regex(KIND_PATTERN).optional(),
   areas: strings.optional(),
   paths: strings.optional(),
+  origin: z.string().optional(),
   priority: z.enum(PRIORITIES).optional(),
   asked_by: z.string().optional(),
   asked_at: moment.optional(),

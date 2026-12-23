@@ -6,6 +6,7 @@ import { consult, sourceDocuments, sourcesForAgent } from './consult.js';
 import { DecisionLog } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
 import { BIN, CONFIG_FILE } from './names.js';
+import { checkOrigin } from './origin.js';
 import { ID_PATTERN } from './record.js';
 import { resolveRoute } from './routing.js';
 import { findRelated, foundDecision } from './search.js';
@@ -59,6 +60,8 @@ export interface RecordRequest {
   title?: string;
   kind?: string;
   paths?: string[];
+  /** The place in a spec or an ADR that the decision completes, as in AskRequest. */
+  origin?: string;
   context?: string;
   /** Set after reviewing the candidates the ask-once guard returned. */
   confirmNew?: boolean;
@@ -215,7 +218,7 @@ function secrets(fields: Field[]): Refused | undefined {
 const pathFields = (paths: string[] = []) => paths.map((path, index): Field => [`path ${index + 1}`, path]);
 
 function askFields(request: AskRequest): Field[] {
-  const { question, title, options = [], recommendation, context, whyUrgent, paths } = request;
+  const { question, title, options = [], recommendation, context, whyUrgent, paths, origin } = request;
   return [
     ['question', question],
     ['title', title],
@@ -223,18 +226,26 @@ function askFields(request: AskRequest): Field[] {
     ['recommendation', typeof recommendation === 'string' ? recommendation : undefined],
     ['context', context],
     ['why_urgent', whyUrgent],
+    ['origin', origin],
     ...pathFields(paths),
   ];
 }
 
-function recordFields({ question, decision, title, context, paths }: RecordRequest): Field[] {
+function recordFields({ question, decision, title, context, paths, origin }: RecordRequest): Field[] {
   return [
     ['question', question],
     ['decision', decision],
     ['title', title],
     ['context', context],
+    ['origin', origin],
     ...pathFields(paths),
   ];
+}
+
+function originOf(root: string, given: string | undefined): { origin?: string; problems: string[] } {
+  if (given === undefined) return { problems: [] };
+  const checked = checkOrigin(root, given);
+  return 'problem' in checked ? { problems: [checked.problem] } : { origin: checked.origin, problems: [] };
 }
 
 function reopenProblems(log: DecisionLog, id: string | undefined): string[] {
@@ -252,9 +263,10 @@ function recommended(options: string[] = [], recommendation: number | string): {
 }
 
 function asked(ticket: Ticket): Asked {
-  const { id, title, question, options, context, kind, area, paths, priority, askedBy, askedAt, supersedes } = ticket;
+  const { id, title, question, options, context, kind, area, paths, origin, priority } = ticket;
+  const { askedBy, askedAt, supersedes } = ticket;
   const areas = area === undefined ? undefined : [area];
-  return { id, title, question, options, context, kind, areas, paths, priority, askedBy, askedAt, supersedes };
+  return { id, title, question, options, context, kind, areas, paths, origin, priority, askedBy, askedAt, supersedes };
 }
 
 function assumeRecommendation(
@@ -567,7 +579,8 @@ export class Engine {
       await this.event(session, 'loop_refused', { priority, askedBy });
       return loop(text('ask.loop_depth', { depth }));
     }
-    const messages = [...problems(request, priority), ...reopenProblems(log, request.supersedes)];
+    const given = originOf(session.context.cwd, request.origin);
+    const messages = [...problems(request, priority), ...given.problems, ...reopenProblems(log, request.supersedes)];
     if (messages.length > 0) {
       return { status: 'refused', reason: 'invalid', messages, next: text('next.refused_invalid') };
     }
@@ -577,6 +590,8 @@ export class Engine {
     }
     const now = this.options.now();
     const paths = posixPaths(request.paths);
+    const reopened = request.supersedes === undefined ? undefined : log.get(request.supersedes);
+    const origin = given.origin ?? reopened?.origin;
     const routed = this.route(session, { kind: request.kind, paths, priority, askedBy, supersedes: request.supersedes });
     const route = await this.withinCaps(session, routed, now);
     const agent = route.agent?.key;
@@ -586,7 +601,7 @@ export class Engine {
     }
     const reached = runsCommand(route.agent) ? route.agent : undefined;
     if (reached && !(await isTrusted(config, session.context.cwd, reached.key))) return untrusted(`agents.${reached.key}.run`);
-    const existing = await this.guard(session, { ...request, paths }, route, { priority, askedBy });
+    const existing = await this.guard(session, { ...request, paths, origin }, route, { priority, askedBy });
     if (existing) {
       const next = existing.sources?.length ? 'next.review_existing_sources' : 'next.review_existing';
       return { status: 'review_existing', ...existing, next: text(next) };
@@ -604,6 +619,7 @@ export class Engine {
       context: request.context,
       kind: request.kind,
       paths,
+      origin,
       area: route.area?.name,
       priority,
       whyUrgent: request.whyUrgent,
@@ -740,7 +756,7 @@ export class Engine {
 
   private async guard(
     session: Session,
-    request: Pick<AskRequest, 'question' | 'kind' | 'paths' | 'confirmNew' | 'supersedes'>,
+    request: Pick<AskRequest, 'question' | 'kind' | 'paths' | 'origin' | 'confirmNew' | 'supersedes'>,
     route: Route,
     asker: Pick<Decision, 'priority' | 'askedBy'>,
   ): Promise<Existing | undefined> {
@@ -755,7 +771,7 @@ export class Engine {
     }
     const documents = sourceDocuments(session.context.cwd, session.config);
     if (documents === undefined) return match && { related };
-    const topic = { text: request.question, settledOnly: true };
+    const topic = { text: request.question, origin: request.origin, settledOnly: true };
     const sources = await consult(session.context.cwd, documents, topic, DEFAULTS.sources.guard.limit);
     if (sources.length > 0 && !match) await this.event(session, 'guard_hit', asker);
     return related.length + sources.length > 0 ? { related, sources } : undefined;
@@ -1208,7 +1224,8 @@ export class Engine {
   private async recordWith(session: Session, request: RecordRequest): Promise<RecordResult> {
     const { config, log, tickets, askingTransport } = session;
     const people = Object.keys(config.people);
-    const messages = recordProblems(request, people);
+    const { origin, problems: originProblems } = originOf(session.context.cwd, request.origin);
+    const messages = [...recordProblems(request, people), ...originProblems];
     if (messages.length > 0) {
       return { status: 'refused', reason: 'invalid', messages, next: text('next.refused_invalid') };
     }
@@ -1216,7 +1233,7 @@ export class Engine {
     const paths = posixPaths(request.paths);
     const route = this.route(session, { kind: request.kind, paths });
     const askedBy = request.askedBy ?? DEFAULTS.askedBy;
-    const existing = await this.guard(session, { ...request, paths }, route, { askedBy });
+    const existing = await this.guard(session, { ...request, paths, origin }, route, { askedBy });
     if (existing) {
       const next = existing.sources?.length ? 'next.review_existing_record_sources' : 'next.review_existing_record';
       return { status: 'review_existing', ...existing, next: text(next) };
@@ -1245,6 +1262,7 @@ export class Engine {
       kind,
       areas: route.area && [route.area.name],
       paths,
+      origin,
       decidedBy: saidBy,
       via: 'chat',
       askedBy,

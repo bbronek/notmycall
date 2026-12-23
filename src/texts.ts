@@ -29,6 +29,10 @@ export const TEXTS = {
   'ask.open_limit':
     'priority: {decider} already has {n} open can-wait questions, the most limits.open_per_decider allows.',
   'ask.options_count': 'options: give {min} to {max} answers, or none.',
+  'ask.origin_heading': 'origin: {file} has no heading #{heading}. Give a heading of the document, or its path alone.',
+  'ask.origin_line': 'origin: {file} has {lines} lines, so there is no line {line}.',
+  'ask.origin_missing':
+    'origin: {file} is not a document in this repo. Give its path from the repo root, such as docs/specs/returns.md.',
   'ask.question_missing': 'question: required. Ask it in one sentence.',
   'ask.recommendation_empty': 'recommendation: empty. Give one of the option numbers, or the answer you would assume.',
   'ask.recommendation_option':
@@ -207,6 +211,7 @@ export const TEXTS = {
   'cli.log_none': 'No decision matches {query}.',
   'cli.log_none_filtered': 'No decision matches these filters.',
   'cli.note_with_text': '--note: give it with an option number. An answer in your own words needs no note.',
+  'cli.origin': 'Completes {origin}',
   'cli.resolve_done': 'Closed the follow-up of {file}.',
   'cli.review_count': 'Answers from your agents: {n}',
   'cli.review_count_since': 'Answers from your agents since you last looked, {since}: {n}',
@@ -319,6 +324,7 @@ export const TEXTS = {
   'cli.why_no_git': 'There is no git repo here, so no commits are shown.',
   'cli.why_none': 'No decision covers {path}.',
   'cli.why_outside': '{path} is outside the repo. Give the path from the repo root, such as app/checkout.',
+  'cli.why_questions': 'Open questions that complete {path}:',
   'cli.why_sources': 'Specs and ADRs that name {path}:',
   'codeowners.more_owners': 'CODEOWNERS also names {owners}',
   'codeowners.no_owner': 'CODEOWNERS names no owner here, so the default decides',
@@ -396,6 +402,7 @@ export const TEXTS = {
   'decision.kind': 'Kind: {kind}.',
   'decision.note': 'Note from {by}',
   'decision.options': 'Options',
+  'decision.origin': 'Completes `{origin}`.',
   'decision.reason': 'Reason from {agent}',
   'decision.superseded': 'Superseded by {id}.',
   'doctor.agent_missing': '{file} has no {name} server. Run {bin} init --agent {agent} to add it.',
@@ -765,6 +772,7 @@ export const TEXTS = {
     '{member} is not a Slack member ID. Set people.{person}.slack in {file} to an ID such as U012ABCDEF.',
   'slack.member_missing': '{person} has no Slack member ID. Add it as people.{person}.slack in {file}.',
   'slack.no_reference': 'Slack posted the question but did not return its message, so no answer can be read.',
+  'slack.origin': 'It completes {origin}.',
   'slack.proceeding': '(the agent is proceeding on this)',
   'slack.proceeding_text': 'The agent is proceeding on: {answer}',
   'slack.recommended': '(the agent recommends this)',
@@ -833,6 +841,7 @@ export const TEXTS = {
     '  --why-urgent <text>   What is at risk right now; urgent needs it\n' +
     '  --kind <kind>         The kind of decision, such as scope\n' +
     '  --path <path>         A path it touches; repeat it for each\n' +
+    '  --origin <document>   The spec or ADR that leaves it open: a path, with #heading or :line\n' +
     '  --title <words>       A few words that name the decision\n' +
     '  --context <text>      What the person needs to know\n' +
     '  --confirm-new         Ask even though a similar decision exists\n' +

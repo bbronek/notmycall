@@ -107,6 +107,9 @@
             "type": "string"
           }
         },
+        "origin": {
+          "type": "string"
+        },
         "priority": {
           "type": "string",
           "enum": [

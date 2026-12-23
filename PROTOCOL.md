@@ -430,6 +430,7 @@ Only `question` and `decision` are needed. A file with nothing else was decided 
 | `kind` | The kind of the question, matching `^[a-z0-9-]+$`. | |
 | `areas` | The names of the areas the question is about. | |
 | `paths` | The files the question is about, relative to the root of the repository, with `/` as the separator. | |
+| `origin` | The place in a document that the decision completes. See [Origin](#origin). | |
 | `priority` | `fyi`, `can-wait`, `blocking` or `urgent`. | |
 | `asked_by` | The label of the agent that asked. | |
 | `asked_at` | The moment of the question, in ISO 8601. | |
@@ -467,6 +468,18 @@ An `assumed` decision says who assumed it:
 | `awaiting` | The person asked, if anyone | The person who confirms the answer |
 | `decided_at` | Equals `asked_at` | |
 | `assumed_option` | The option assumed, if it was one | |
+
+### Origin
+
+A question often comes up because a specification or an ADR is silent. `origin` names that document, so the answer stays tied to it. It is one of these, with the path relative to the root of the repository and `/` as the separator:
+
+| Form | Meaning |
+| --- | --- |
+| `docs/specs/returns.md` | The document |
+| `docs/specs/returns.md#fees` | The section with this heading, written as the anchor GitHub gives it |
+| `docs/specs/returns.md:41` | The line, as the document was when the question was asked |
+
+The document does not have to be one of the [sources](#sources). It can move or go later, so a reader MUST accept an `origin` that leads nowhere.
 
 ### How an answer was given
 
@@ -568,18 +581,20 @@ An implementation serves agents five tools over the [Model Context Protocol](htt
 | `recommendation` | The number of an option, or the answer the agent would assume. |
 | `context` | At most 2,500 characters. |
 | `kind`, `paths`, `priority`, `why_urgent` | As described above. |
+| `origin` | The place in a document that leaves the question open, as described under [Origin](#origin). |
 | `confirm_new` | See [the ask-once guard](#the-ask-once-guard). |
 | `supersedes` | The id of a decision this question reopens. |
 
 `check_decision` takes `ticket`, the id of a question, and `wait_seconds`, 0 by default, where a longer wait than 50 is cut to 50. `resolve` closes the follow-up of the decision `ticket` names.
 
-`record_decision` takes `question` and `decision`, which are required, `title`, `kind`, `paths`, `context` and `confirm_new`. `said_by` is the person key of who decided, and is required when `people` lists more than one person.
+`record_decision` takes `question` and `decision`, which are required, `title`, `kind`, `paths`, `origin`, `context` and `confirm_new`. `said_by` is the person key of who decided, and is required when `people` lists more than one person.
 
 These rules hold for every tool:
 
 - A `kind` matches `^[a-z0-9-]+$`, and `paths` are relative to the root of the repository.
 - An implementation refuses with the reason `invalid` a `recommendation` that is a number but names no option, and a `supersedes` that names a decision that does not exist, is already `superseded` or still awaits someone.
-- An implementation MUST refuse, with the reason `secret`, a question, title, option, recommendation, context, `why_urgent` or recorded decision that holds what looks like a secret, before it sends or writes anything.
+- It refuses with the same reason an `origin` that names no file inside the repository, or a heading or line that the file does not have. A question that reopens a decision keeps the `origin` of that decision, unless it names another.
+- An implementation MUST refuse, with the reason `secret`, a question, title, option, recommendation, context, `why_urgent`, `origin` or recorded decision that holds what looks like a secret, before it sends or writes anything.
 - An implementation records in `asked_by` a label of the agent that asked. notmycall takes it from `NOTMYCALL_AGENT`, else from the name the client gives, else `agent`.
 - notmycall counts the characters of a text in UTF-16 code units.
 
@@ -589,7 +604,7 @@ Before `ask_decider` sends a question, and before `record_decision` writes one d
 
 `supersedes` names a decision the question reopens. The search leaves that decision out, and the decision becomes `superseded` only once a person answers the new question.
 
-When the config names [sources](#sources), the same search covers them, and a passage that seems to settle the question stops the call in the same way. A proposed ADR, and a passage that says it is open, MUST NOT stop it.
+When the config names [sources](#sources), the same search covers them, and a passage that seems to settle the question stops the call in the same way. A proposed ADR, a passage that says it is open, and the section that the `origin` of the question names MUST NOT stop it.
 
 Which candidates count as related is up to the implementation. notmycall takes a candidate that shares two words with the question, once the stop words listed under [Ids](#ids) and the endings `s`, `es`, `ed` and `ing` are dropped, or that has the same kind and area. It returns the five with the highest score.
 
@@ -605,7 +620,7 @@ Every result is a flat JSON object with `snake_case` keys. It is the `structured
 
 | Tool | `status` | Other fields |
 | --- | --- | --- |
-| `find_decision` | `found` or `none` | `decisions`: a list of `id`, `state`, `question`, `decision`, `decided_by`, `decided_at`, `file`, `review_due` and `score`. `state` is a decision's status, or `open` for a question still waiting. |
+| `find_decision` | `found` or `none` | `decisions`: a list of `id`, `state`, `question`, `decision`, `decided_by`, `decided_at`, `file`, `review_due` and `score`, and `origin` where there is one. `state` is a decision's status, or `open` for a question still waiting. |
 | `who_decides` | `route` | `decider`, `area`, `role`, `matched_by`, `because`. `area` and `role` are absent when none matched. |
 | `ask_decider`, `record_decision` | `review_existing` | `related`, in the shape of `decisions`. Nothing was sent or written. |
 | `ask_decider`, `check_decision` | `assumed` | `id`, `file`, absent for an `fyi` note, `decider`, `because`, `timed_out`. The agent proceeds on its recommendation. |

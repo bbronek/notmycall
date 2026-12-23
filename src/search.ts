@@ -50,7 +50,7 @@ function root(word: string): string {
 }
 
 export function foundDecision(decision: Decision, today: string): Related {
-  const { id, status, question, note, decidedBy, decidedAt, file, reviewAfter } = decision;
+  const { id, status, question, note, origin, decidedBy, decidedAt, file, reviewAfter } = decision;
   const reviewDue = reviewAfter !== undefined && reviewAfter < today;
   return {
     id,
@@ -58,12 +58,17 @@ export function foundDecision(decision: Decision, today: string): Related {
     question,
     decision: decision.decision,
     note,
+    origin,
     decidedBy,
     decidedAt,
     file,
     reviewDue,
     score: 0,
   };
+}
+
+export function foundTicket({ id, question, origin }: Ticket): Related {
+  return { id, state: 'open', question, origin, score: 0 };
 }
 
 function candidate(item: Decision | Ticket, today: string): Candidate {
@@ -78,7 +83,7 @@ function candidate(item: Decision | Ticket, today: string): Candidate {
     };
   }
   return {
-    related: { id: item.id, state: 'open', question: item.question },
+    related: foundTicket(item),
     text: [item.title, item.question].join(' '),
     kind: item.kind,
     areas: item.area === undefined ? [] : [item.area],

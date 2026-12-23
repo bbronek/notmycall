@@ -42,6 +42,7 @@ export const { version } = z
 
 const kind = z.string().regex(KIND_PATTERN).optional();
 const paths = z.array(z.string()).optional();
+const origin = z.string().optional();
 
 export const findInput = z.object({ topic: z.string(), kind, paths, limit: z.number().int().min(1).optional() });
 
@@ -55,6 +56,7 @@ export const askInput = z.object({
   context: z.string().optional(),
   kind,
   paths,
+  origin,
   priority: z.enum(PRIORITIES).optional(),
   why_urgent: z.string().optional(),
   confirm_new: z.boolean().optional(),
@@ -74,6 +76,7 @@ export const recordInput = z.object({
   title: z.string().optional(),
   kind,
   paths,
+  origin,
   context: z.string().optional(),
   confirm_new: z.boolean().optional(),
 });

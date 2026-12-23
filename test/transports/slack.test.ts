@@ -84,6 +84,12 @@ describe('SlackTransport', () => {
       );
     });
 
+    it('names the document that the question completes', async () => {
+      await transport.post({ ...question, origin: 'docs/specs/checkout.md#guests' }, ctx);
+
+      expect(posted()).toContain('priya owns checkout.\nIt completes docs/specs/checkout.md#guests.\nReact with a number');
+    });
+
     it('escapes a channel-wide mention in agent text before it reaches Slack', async () => {
       const injected: Ticket = {
         ...question,

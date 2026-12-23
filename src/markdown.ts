@@ -97,7 +97,7 @@ export function readMarkdown(markdown: string): Markdown {
   const lines = proseLines(markdown.slice(length));
   const sections: Section[] = [{ heading: '', level: 0, line: 1, around: [], blocks: [] }];
   const title = typeof fields?.title === 'string' ? fields.title : undefined;
-  const found: Markdown = { frontmatter: fields, title, sections, lines: skipped + lines.length };
+  const found: Markdown = { frontmatter: fields, title, sections, lines: skipped + lines.length - (lines.at(-1) === '' ? 1 : 0) };
   let block: Block | undefined;
   let afterBlank = false;
   let header: string[] | undefined;

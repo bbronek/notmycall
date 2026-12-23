@@ -2,6 +2,7 @@ import { DEFAULTS } from './defaults.js';
 import { openIn } from './gaps.js';
 import { repoPath, within } from './history.js';
 import { plain, type Section } from './markdown.js';
+import { parseOrigin, sectionAt } from './origin.js';
 import { topicWords } from './search.js';
 import type { Adr, SourceDocument, Spec } from './sources.js';
 import type { AdrState, FoundSource } from './types.js';
@@ -20,6 +21,8 @@ interface Passage {
 export interface SourceQuery {
   text: string;
   paths?: string[];
+  /** The place the question completes: its section is left out, since whoever asks says that it is silent. */
+  origin?: string;
   /** True to return only what settles the question, as the ask-once guard needs. */
   settledOnly: boolean;
 }
@@ -103,6 +106,15 @@ function best(passages: Array<Passage & { match: number }>, limit: number): Foun
     .map(({ found, text, match }) => ({ ...found, excerpt: excerptOf(text), match: Math.round(match * 100) / 100 }));
 }
 
+function namedBy(origin: string | undefined, documents: SourceDocument[]): (passage: Passage) => boolean {
+  if (origin === undefined) return () => false;
+  const place = parseOrigin(origin);
+  const document = documents.find(({ file }) => file === place.file)?.document;
+  const section = document && sectionAt(document, place);
+  if (section === undefined) return () => false;
+  return ({ found, section: own }) => (own === undefined ? found.file === place.file : own === section);
+}
+
 /**
  * The passages of the documents that share the topic of a question. `match` is the share of the question's words that a
  * passage has, where a word that few passages have counts for more. An ADR counts as one passage, since it is about one
@@ -119,6 +131,7 @@ export function findSources(documents: SourceDocument[], query: SourceQuery, lim
   const { guard, find } = DEFAULTS.sources;
   const everyWordRare = asked.length > 0 && asked.every((word) => (holders.get(word) ?? 0) <= guard.maxHolders);
   const paths = (query.paths ?? []).map(repoPath);
+  const isOrigin = namedBy(query.origin, documents);
 
   const enough = ({ found, words, own }: Passage, match: number): boolean => {
     const shared = asked.filter((word) => words.has(word));
@@ -130,7 +143,7 @@ export function findSources(documents: SourceDocument[], query: SourceQuery, lim
     return match >= guard.minMatchSpec && shared.filter((word) => own.has(word)).length >= guard.minSharedWords;
   };
   const matching = passages.flatMap((passage) => {
-    if (settledOnly && !SETTLED.includes(passage.found.state)) return [];
+    if (settledOnly && (!SETTLED.includes(passage.found.state) || isOrigin(passage))) return [];
     const shared = asked.reduce((sum, word) => sum + (passage.words.has(word) ? weight(word) : 0), 0);
     const match = total === 0 ? 0 : shared / total;
     if (enough(passage, match)) return [{ ...passage, match }];

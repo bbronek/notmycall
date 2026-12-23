@@ -62,6 +62,7 @@ function facts(decision: ParsedDecision): string[] {
     ...provenance,
     decision.kind && text('decision.kind', { kind: decision.kind }),
     decision.areas?.length && text('decision.area', { areas: decision.areas.join(', ') }),
+    decision.origin && text('decision.origin', { origin: decision.origin }),
   ].filter((fact): fact is string => Boolean(fact));
 }
 

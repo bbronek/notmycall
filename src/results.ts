@@ -40,12 +40,13 @@ export function flatResult<T>(result: WithFollowUps<T>, flatten: (result: T) => 
   return { ...flatten(result), open_follow_ups: result.openFollowUps.map(followUp) };
 }
 
-function listed({ id, state, question, decision, decidedBy, decidedAt, file, reviewDue, score }: Related): Flat {
+function listed({ id, state, question, decision, origin, decidedBy, decidedAt, file, reviewDue, score }: Related): Flat {
   return {
     id,
     state,
     question,
     decision,
+    origin,
     decided_by: decidedBy,
     decided_at: decidedAt,
     file,
@@ -61,13 +62,16 @@ const commit = ({ sha, at, author, subject }: Commit): Flat => ({ sha, at, autho
 export function whyResult(paths: PathHistory[], today: string): Flat {
   const decided = (decisions: Decision[]) => decisions.map((decision) => listed(foundDecision(decision, today)));
   const named = paths.some(({ sources = [] }) => sources.length > 0);
-  const found = named || paths.some(({ decisions, committed }) => decisions.length + committed.length > 0);
+  const found =
+    named ||
+    paths.some(({ decisions, questions = [], committed }) => decisions.length + questions.length + committed.length > 0);
   const status = found ? 'found' : 'none';
   return {
     status,
-    paths: paths.map(({ path, decisions, sources, commits, committed, git }) => ({
+    paths: paths.map(({ path, decisions, questions, sources, commits, committed, git }) => ({
       path,
       decisions: decided(decisions),
+      ...(questions?.length ? { questions: questions.map(listed) } : {}),
       ...listedSources(sources),
       commits: commits.map(({ decisions: ids, ...rest }) => ({ ...commit(rest), decisions: ids })),
       committed: decided(committed),
@@ -318,13 +322,13 @@ export function checkResult(result: CheckResult): Flat {
 
 /** A question as the decide request of the adapter contract carries it, with options numbered from 1. */
 function decideRequest(ticket: Ticket, sources: DecideSource[]): Flat {
-  const { id, title, question, options, recommendation, context, kind, paths, area, priority, whyUrgent } = ticket;
+  const { id, title, question, options, recommendation, context, kind, paths, origin, area, priority } = ticket;
   const recommended = typeof recommendation === 'number' ? recommendation + 1 : recommendation;
-  const asked = { id, title, question, options, recommendation: recommended, context, kind, paths, area, priority };
+  const about = { context, kind, paths, origin, area, priority, whyUrgent: ticket.whyUrgent };
   return {
     v: 1,
     op: 'decide',
-    ticket: { ...asked, whyUrgent },
+    ticket: { id, title, question, options, recommendation: recommended, ...about },
     route: { decider: ticket.decider, because: ticket.because },
     sources,
   };

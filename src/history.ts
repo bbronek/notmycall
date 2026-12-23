@@ -6,6 +6,7 @@ import { parseDuration } from './config.js';
 import { type DecisionRecord, recordsOfArchive, recordsOfFile } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
 import { type ChangedCommit, type Commit, type Git, log, repoState } from './git.js';
+import { parseOrigin } from './origin.js';
 import type { LogEvent } from './state.js';
 import { text } from './texts.js';
 import {
@@ -16,6 +17,7 @@ import {
   type DecisionVia,
   NotMyCallError,
   type Priority,
+  type Related,
   type Ticket,
 } from './types.js';
 import { posixPath } from './values.js';
@@ -221,9 +223,14 @@ export function within(outer: string, inner: string): boolean {
   return outer === '' || inner === outer || inner.startsWith(`${outer}/`);
 }
 
+/** True when the question or decision completes a document that is, or lies in, `path`. */
+export function completes({ origin }: Pick<Decision, 'origin'>, path: string): boolean {
+  return origin !== undefined && within(repoPath(path), parseOrigin(origin).file);
+}
+
 /**
- * The decisions that still hold for a file or a directory: those about a path inside it or a directory around it, and
- * those that name an area whose patterns match it or lie inside it.
+ * The decisions that still hold for a file or a directory: those about a path inside it or a directory around it, those
+ * that complete a document there, and those that name an area whose patterns match it or lie inside it.
  */
 function covering(path: string, decisions: Decision[], areas: Area[]): Decision[] {
   const target = repoPath(path);
@@ -236,6 +243,7 @@ function covering(path: string, decisions: Decision[], areas: Area[]): Decision[
       (decision) =>
         decision.status !== 'superseded' &&
         ((decision.paths ?? []).map(repoPath).some((own) => within(target, own) || within(own, target)) ||
+          completes(decision, target) ||
           (decision.areas ?? []).some((name) => names.has(name))),
     ),
   );
@@ -258,6 +266,8 @@ export interface PathHistory {
   path: string;
   /** The decisions that cover the path, newest first. */
   decisions: Decision[];
+  /** The open questions that complete a document at the path. */
+  questions?: Related[];
   /** The passages of specs and ADRs that name the path; absent when the config names no documents. */
   sources?: FoundSource[];
   /** The latest commits behind the path, newest first: for a file, those behind its current lines. */

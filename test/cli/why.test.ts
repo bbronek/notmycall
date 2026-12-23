@@ -162,4 +162,23 @@ describe('notmycall why', { timeout: 30_000 }, () => {
     expect(log).toMatchObject({ status: 0, stdout: expect.stringMatching(/^specs\/export\.md:5   spec\nExport > Format\n/) });
     expect(log.stdout).not.toContain('\u001b');
   });
+
+  it('shows every question and answer that completes a spec', () => {
+    repo = cliRepo(fixture('config', 'example.yml'));
+    repo.write('docs/specs/returns.md', '# Returns\n\n## Fees\n\nTBD\n');
+    const origin = 'docs/specs/returns.md#fees';
+    const ask = (title: string, question: string, ...more: string[]) =>
+      binary.run(repo!.root, ['ask', question, '--title', title, '--origin', origin, '--confirm-new', ...more]);
+    ask('return fee', 'Who pays the return label?', '--recommend', 'The customer');
+    ask('late fee', 'Is there a fee after thirty days?');
+
+    const { stdout } = binary.run(repo.root, ['why', 'docs/specs/returns.md']);
+    const { paths } = JSON.parse(binary.run(repo.root, ['why', 'docs/specs', '--json']).stdout);
+
+    expect(stdout).toContain(`Q: Who pays the return label?\nA: The customer\n${text('cli.origin', { origin })}\n`);
+    expect(stdout).toContain(text('cli.why_questions', { path: 'docs/specs/returns.md' }));
+    expect(stdout).toContain('Q: Is there a fee after thirty days?\n');
+    expect(paths[0]).toMatchObject({ decisions: [{ origin }], questions: [{ state: 'open', origin }] });
+    expect(binary.run(repo.root, ['inbox', '--as', 'alex']).stdout).toContain(text('cli.origin', { origin }));
+  });
 });

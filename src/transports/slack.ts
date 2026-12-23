@@ -115,7 +115,9 @@ function message(ticket: Ticket, config: Config): string {
   const labels = [ticket.priority, ticket.kind, ticket.area].filter((label) => label !== undefined).join(' · ');
   const lines = [text('slack.asked', { mention, labels: escape(labels) }), ...questionLines(ticket)];
   if (ticket.whyUrgent !== undefined) lines.push(text('slack.urgent', { reason: escape(ticket.whyUrgent) }));
-  lines.push(text('slack.because', { because: escape(ticket.because) }), howToAnswer(ticket, config));
+  lines.push(text('slack.because', { because: escape(ticket.because) }));
+  if (ticket.origin !== undefined) lines.push(text('slack.origin', { origin: escape(ticket.origin) }));
+  lines.push(howToAnswer(ticket, config));
   return lines.join('\n');
 }
 

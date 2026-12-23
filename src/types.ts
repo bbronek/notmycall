@@ -190,6 +190,8 @@ export interface Decision {
   kind?: string;
   areas?: string[];
   paths?: string[];
+  /** The place in a spec or an ADR that it completes, as `docs/spec.md`, `docs/spec.md#refunds` or `docs/spec.md:41`. */
+  origin?: string;
   priority?: Priority;
   /** Person key, a raw transport user id, "agent" for an unconfirmed assumption, or an agent-decider or source key. */
   decidedBy: string;
@@ -231,6 +233,7 @@ export interface Ticket {
   context?: string;
   kind?: string;
   paths?: string[];
+  origin?: string;
   /** Name of the matched area. */
   area?: string;
   priority: Priority;
@@ -295,6 +298,8 @@ export interface AskRequest {
   context?: string;
   kind?: string;
   paths?: string[];
+  /** The place in a spec or an ADR that is silent on the question: a file, with a `#heading` or a `:line` if you like. */
+  origin?: string;
   /** Default "can-wait". */
   priority?: Priority;
   whyUrgent?: string;
@@ -313,6 +318,7 @@ export interface Related {
   decision?: string;
   /** What the decider added beside the option they picked. */
   note?: string;
+  origin?: string;
   decidedBy?: string;
   decidedAt?: string;
   file?: string;
