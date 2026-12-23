@@ -29,7 +29,6 @@ function adrToolsFolder(root: string): string[] {
 const holds = (root: string, kind: keyof SourceGlobs, glob: string) =>
   readSources(root, { adrs: [], specs: [], [kind]: [glob] }).documents.length > 0;
 
-/** The globs of the usual folders of ADRs and specs that hold some, or undefined when the repo has neither. */
 export function findSourceFolders(root: string): SourceGlobs | undefined {
   const folders = [...new Set([...adrToolsFolder(root), ...ADR_FOLDERS])];
   const adrs = folders.map((folder) => `${folder}/**/*.md`).filter((glob) => holds(root, 'adrs', glob));
@@ -39,7 +38,6 @@ export function findSourceFolders(root: string): SourceGlobs | undefined {
   return adrs.length + specs.length === 0 ? undefined : { adrs, specs };
 }
 
-/** The `sources` section of a config, as init writes it and doctor suggests it. */
 export function sourcesSection({ adrs, specs }: SourceGlobs): string {
   const document = new Document({
     sources: { ...(adrs.length === 0 ? {} : { adrs }), ...(specs.length === 0 ? {} : { specs }) },

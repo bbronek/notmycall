@@ -10,24 +10,19 @@ import type { Config, Related } from './types.js';
 
 export type GapMarker = 'clarification' | 'tbd' | 'todo' | 'question' | 'proposed';
 
-/** Something a document leaves open. */
 export interface Gap {
   file: string;
   line: number;
-  /** The heading it stands under; absent above the first one. */
   heading?: string;
   marker: GapMarker;
   text: string;
-  /** The paths that the passage names. */
   paths: string[];
 }
 
 export interface OpenGap extends Gap {
-  /** Who would decide it, as a question about the paths it names, or about the document itself, is routed. */
   decider: string;
   because: string;
   state: 'open' | 'asked' | 'assumed' | 'answered';
-  /** The questions and decisions about it. */
   related: Related[];
 }
 
@@ -64,7 +59,6 @@ function markedIn(block: Block): Array<{ marker: GapMarker; text: string }> {
   return [{ marker: word === 'TBD' ? 'tbd' : 'todo', text: after.includes(' ') ? after : words }];
 }
 
-/** What a block of a section leaves open. */
 export function openIn(section: Section, block: Block): Array<{ marker: GapMarker; text: string }> {
   const marked = markedIn(block);
   if (marked.length > 0) return marked;
@@ -84,7 +78,6 @@ function openQuestions(section: Section): Block[] {
 const wordsOf = ({ document }: SourceDocument) =>
   document.sections.flatMap(({ blocks }) => blocks.map((block) => block.text)).join('\n');
 
-/** Every place where a document says that something is not decided yet. */
 export function gapsIn(document: SourceDocument): Gap[] {
   const { file, source } = document;
   if (source === 'adr') {
@@ -106,7 +99,6 @@ export function gapsIn(document: SourceDocument): Gap[] {
   });
 }
 
-/** The paths with a folder in them that a text names. */
 export function pathsIn(text: string): string[] {
   return text
     .split(/[\s`"'()[\]<>,;]+/)
@@ -121,7 +113,6 @@ function covers({ file, heading, line }: Origin, gap: Gap): boolean {
   return heading === undefined || heading === anchor(gap.heading ?? '');
 }
 
-/** True when the item is about the gap: its origin names this gap and no other, or it shares enough words with it. */
 function isAbout({ question, origin }: Related, gap: Gap, gaps: Gap[]): boolean {
   const place = origin === undefined ? undefined : parseOrigin(origin);
   if (place && covers(place, gap) && gaps.filter((other) => covers(place, other)).length === 1) return true;
@@ -139,7 +130,6 @@ const STATES = [
   ['open', 'asked'],
 ] as const;
 
-/** The gaps of the documents in these paths, with who would decide each and what was asked about it already. */
 export function openGaps(documents: SourceDocument[], items: Related[], config: Config, paths: string[] = []): OpenGap[] {
   const folders = paths.map(repoPath);
   const wanted = ({ file }: SourceDocument) => folders.length === 0 || folders.some((path) => within(path, file));

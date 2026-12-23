@@ -5,12 +5,10 @@ import { findSecret } from './secrets.js';
 import { readSources, type SourceDocument } from './sources.js';
 import type { Config, DecideSource, FoundSource, Ticket } from './types.js';
 
-/** The documents that the config names, or undefined when it names none. */
 export function sourceDocuments(root: string, { sources }: Config): SourceDocument[] | undefined {
   return sources && readSources(root, sources).documents;
 }
 
-/** Gives each passage without a date of its own the day git last recorded a change of its file, where git knows one. */
 export async function dated(root: string, found: FoundSource[]): Promise<FoundSource[]> {
   const undated = new Set(found.filter(({ date }) => date === undefined).map(({ file }) => file));
   const { dateTimeoutMs } = DEFAULTS.sources;
@@ -33,7 +31,6 @@ export async function consult(
   return dated(root, findSources(documents, query, limit));
 }
 
-/** A passage as results and requests carry it. */
 export function sourceFields(found: FoundSource): DecideSource {
   const { source, state, file, title, heading, line, date, amendedBy, excerpt, match } = found;
   return { source, state, file, title, heading, line, date, amended_by: amendedBy, excerpt, match };

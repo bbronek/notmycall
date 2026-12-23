@@ -6,11 +6,8 @@ import { isFileInside } from './sources.js';
 import { text } from './texts.js';
 import { posixPath } from './values.js';
 
-/** The place in a document that a question completes, as `docs/spec.md`, `docs/spec.md#refunds` or `docs/spec.md:41`. */
 export interface Origin {
-  /** Relative to the repo root. */
   file: string;
-  /** The anchor of a heading. */
   heading?: string;
   /** Counted from 1, as the document was when the question was asked. */
   line?: number;
@@ -42,7 +39,6 @@ export function readDocument(root: string, file: string): string | undefined {
   return statSync(path).size > DEFAULTS.sources.maxBytes ? undefined : readFileSync(path, 'utf8');
 }
 
-/** The origin as a decision file keeps it, or what is wrong with it. */
 export function checkOrigin(root: string, given: string): { origin: string } | { problem: string } {
   const origin = parseOrigin(given);
   const { file, heading, line } = origin;

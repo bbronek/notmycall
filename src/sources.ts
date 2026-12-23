@@ -12,11 +12,9 @@ export interface Adr {
   file: string;
   title: string;
   state: AdrState;
-  /** Where its status is written, or else its title. */
   statusLine: number;
   date?: string;
   amendedBy?: string;
-  /** The section that holds what was decided. */
   decision?: Section;
   document: Markdown;
 }
@@ -37,7 +35,6 @@ export interface SourceProblem {
 
 export interface Sources {
   documents: SourceDocument[];
-  /** The documents that cannot be read as what the config says they are. */
   problems: SourceProblem[];
 }
 
@@ -65,7 +62,6 @@ function baseOf(glob: string): string {
   return pattern === '' ? posix.dirname(glob) : base || '.';
 }
 
-/** The folders the globs start from, without those inside another one. */
 function startingFolders(globs: string[]): string[] {
   const bases = [...new Set(globs.map(baseOf))].sort();
   return bases.filter((base) => !bases.some((outer) => outer !== base && (outer === '.' || base.startsWith(`${outer}/`))));
@@ -142,7 +138,6 @@ interface Field {
   line: number;
 }
 
-/** The status and the date of an ADR: in its frontmatter, in lines above the first section, or in a Status section. */
 function fieldsOf({ frontmatter = {}, sections }: Markdown): { status?: Field; date?: Field; statusText: string[] } {
   const found: { status?: Field; date?: Field; statusText: string[] } = { statusText: [] };
   for (const name of ['status', 'date'] as const) {
@@ -206,7 +201,6 @@ export function readAdr(markdown: string, file: string): { adr: Adr; problem?: s
   return problem === undefined ? { adr } : { adr, problem };
 }
 
-/** Every document the config names. A file that both lists match is an ADR, and a decision file is neither. */
 export function readSources(root: string, { adrs, specs }: SourceGlobs): Sources {
   const isAdr = matcher(adrs);
   const isSpec = matcher(specs);

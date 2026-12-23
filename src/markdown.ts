@@ -1,7 +1,6 @@
 import { FRONTMATTER, frontmatterOf } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
 
-/** A paragraph, a list item with what is nested in it, or a row of a table, on one line of text. */
 export interface Block {
   /** Counted from 1, in the whole file. */
   line: number;
@@ -10,18 +9,14 @@ export interface Block {
 }
 
 export interface Section {
-  /** Empty for the text above the first heading. */
   heading: string;
-  /** 0 for the text above the first heading. */
   level: number;
   line: number;
-  /** The headings around this one, the outermost first, without the title of the document. */
   around: string[];
   blocks: Block[];
 }
 
 export interface Markdown {
-  /** Undefined when the frontmatter is not a YAML mapping. */
   frontmatter?: Record<string, unknown>;
   title?: string;
   sections: Section[];
@@ -39,7 +34,6 @@ function insideCode(line: string, index: number): boolean {
   return (line.slice(0, index).split('`').length - 1) % 2 === 1;
 }
 
-/** The start of a passage as plain text, cut at a word when it is long. */
 export function excerpt(markdown: string): string {
   const words = plain(markdown);
   const max = DEFAULTS.sources.excerptMaxLength;
@@ -48,7 +42,6 @@ export function excerpt(markdown: string): string {
   return `${words.slice(0, space > 0 ? space : max - 3)}...`;
 }
 
-/** The lines of a document with its fenced code and its comments emptied, so that every line keeps its number. */
 function proseLines(markdown: string): string[] {
   let fence: string | undefined;
   let commented = false;
@@ -87,7 +80,6 @@ function named(header: string[], row: string): string {
     .join('; ');
 }
 
-/** The words of a Markdown text, without its links' targets and its emphasis. */
 export function plain(markdown: string): string {
   return markdown
     .replace(/!?\[([^[\]]*)\]\([^()\s]*(?:\s+"[^"]*")?\)/g, '$1')

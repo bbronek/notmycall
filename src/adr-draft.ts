@@ -11,7 +11,6 @@ import { type Config, type Decision, NotMyCallError } from './types.js';
 type Style = 'adr-tools' | 'madr' | 'madr-list';
 
 interface Draft {
-  /** Relative to the repo root. */
   file: string;
   markdown: string;
 }
@@ -96,7 +95,6 @@ function folderFor(root: string, { sources, source }: Config): { folder: string;
   return { folder: base === '' ? '.' : base, adrs };
 }
 
-/** A new ADR that says what a decision says, in the format of the ADRs the repo has, for a person to finish. */
 export function draftAdr(root: string, config: Config, decision: Decision): Draft {
   const { id, status } = decision;
   if (status !== 'decided') throw new NotMyCallError(text('adr.not_decided', { id }));

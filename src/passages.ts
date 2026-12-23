@@ -10,10 +10,8 @@ import type { AdrState, FoundSource } from './types.js';
 interface Passage {
   found: Omit<FoundSource, 'match' | 'excerpt'>;
   text: string;
-  /** All the text that may name a path. */
   naming: string;
   words: Set<string>;
-  /** The words of the passage itself, without those of its headings. */
   own: Set<string>;
   section?: Section;
 }
@@ -23,7 +21,6 @@ export interface SourceQuery {
   paths?: string[];
   /** The place the question completes: its section is left out, since whoever asks says that it is silent. */
   origin?: string;
-  /** True to return only what settles the question, as the ask-once guard needs. */
   settledOnly: boolean;
 }
 
@@ -65,7 +62,6 @@ function specPassages({ source, file, title, document }: Spec): Passage[] {
   });
 }
 
-/** True when a text names a file or folder that is, holds or lies in one of the paths. */
 function names(text: string, paths: string[]): boolean {
   return paths.length > 0 && pathsIn(text).some((named) => paths.some((path) => within(named, path) || within(path, named)));
 }
@@ -136,7 +132,6 @@ export function findSources(documents: SourceDocument[], query: SourceQuery, lim
   return best(matching, limit);
 }
 
-/** The passages that name one of the paths, for whoever asks why the code there is the way it is. */
 export function sourcesNaming(documents: SourceDocument[], path: string, limit: number): FoundSource[] {
   const target = repoPath(path);
   if (target === '') return [];
