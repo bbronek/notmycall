@@ -708,10 +708,12 @@ function problem(error: unknown): string[] {
 async function commitEach(decisions: Decision[]): Promise<void> {
   const root = await repoRoot(cwd);
   const git = (...args: string[]) => promisify(execFile)('git', args, { cwd: root });
-  for (const { id, file = '' } of decisions) {
+  const known = new Map((await records()).decisions.map((decision) => [decision.id, decision.file]));
+  for (const { id, file = '', supersedes = '' } of decisions) {
+    const files = [file, known.get(supersedes) ?? []].flat();
     try {
-      await git('add', '--', file);
-      await git('commit', '--quiet', '--message', text('cli.sync_commit_message', { id }), '--', file);
+      await git('add', '--', ...files);
+      await git('commit', '--quiet', '--message', text('cli.sync_commit_message', { id }), '--', ...files);
     } catch (error) {
       const reason = (error as { stderr?: string }).stderr?.trim() || (error as Error).message;
       throw new NotMyCallError(text('cli.sync_commit_failed', { file, reason }));

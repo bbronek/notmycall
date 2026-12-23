@@ -143,6 +143,28 @@ describe('notmycall sync', { timeout: 30_000 }, () => {
     expect(repo.git('diff', '--cached', '--name-only').trim()).toBe('notes.txt');
   });
 
+  it('commits the decision an answer replaced together with the one that replaces it', async () => {
+    repo = cliRepo(team);
+    const old = ask(...cacheExpiry);
+    await answerInInbox(old, 'priya', 0);
+    notmycall('sync');
+    repo.commit('chore: start');
+    const reopening = ['ask', 'Should the cache expire after a week?', '--title', 'cache expiry again'];
+    const next = ask(...reopening, '--supersedes', old, '--confirm-new');
+    await writeLocalAnswer(await stateDir(repo.root), next, {
+      text: 'One week',
+      by: 'priya',
+      at: new Date().toISOString(),
+      via: 'cli',
+    });
+
+    expect(notmycall('sync', '--commit')).toMatchObject({ status: 0, stderr: '' });
+
+    const committed = repo.git('show', '--name-only', '--format=', 'HEAD').trim().split('\n');
+    expect(committed.sort()).toEqual([decisionFile(old), decisionFile(next)].sort());
+    expect(repo.git('status', '--porcelain')).toBe('');
+  });
+
   it('stops with the reason when git cannot commit a decision', async () => {
     repo = cliRepo(team);
     repo.write('.gitignore', 'decisions/\n');
