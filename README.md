@@ -111,23 +111,33 @@ Your agent can run it too, before it "fixes" that line. [More about why](docs/hi
 
 ## With your specs and ADRs
 
-A spec says what to build. An ADR (architecture decision record) keeps a big technical decision and the reasons for it. Neither settles everything, and an agent finds the gaps when it reaches them in the code. That is where notmycall comes in. It works next to your specs and ADRs and does not replace them.
+A spec says what to build. An ADR (architecture decision record) keeps a big technical decision and the reasons for it. For notmycall both are the source of truth: it finds what they settle, keeps track of what they leave open, and gets that answered.
 
-Say the spec of the family plan asks for a price and gives none. The agent asks Priya, who owns pricing. Her answer, 14.90 a week, becomes a file in `decisions/`, and the next agent finds it instead of asking her again. When the question names the spec as one of its paths, `why docs/specs/family-plan.md` shows the answer too.
+- **The document says it.** An agent that looks up or asks something an accepted ADR or a spec already covers gets that passage back, and nobody is asked.
+- **The document is silent.** The question goes to the owner, tied to the line that leaves it open.
+- **The answer goes back.** It stays on the list until the document links to it.
 
-notmycall does not read specs or ADRs on its own, and it never writes an answer back into them. Copy it there yourself if it belongs there. To let agents find an ADR before they ask, put its question and decision at the top:
+```console
+$ notmycall gaps
+docs/specs/family-plan.md:7   needs clarification   nobody was asked
+Price > price per week
+priya decides, because nothing claims this, so it goes to the default.
 
-```yaml
----
-question: Where do we keep the job queue?
-decision: In Postgres, with no message broker
-decided_by: priya
-decided_at: 2026-03-02
-paths: [src/queue]
----
+$ notmycall ask "What does the family plan cost per week?" --option 12.90 --option 14.90 --recommend 1 --kind pricing --title "family plan price" --origin docs/specs/family-plan.md:7
+Asked you: product decides pricing, and priya is first with that role.
+Assumption recorded in decisions/2026/11/2026-11-24-family-plan-price.md
+
+$ notmycall answer 2026-11-24-family-plan-price 2
+Recorded decisions/2026/11/2026-11-24-family-plan-price.md   decided by you
+This overturns the assumption (option 1).
+Once the code matches your answer, run notmycall resolve 2026-11-24-family-plan-price.
+docs/specs/family-plan.md:7 does not say this yet.
+Add to it: - What does the family plan cost per week? 14.90 ([2026-11-24-family-plan-price](../../decisions/2026/11/2026-11-24-family-plan-price.md))
 ```
 
-Then keep the ADR in `decisions/`, or set `decisions_dir: docs/adr` in `NOTMYCALL.yml`, and new answers go there too. If the top already has a `status`, as in MADR, make it `decided`. [How notmycall compares](docs/status.md#how-it-compares)
+Your agent does the first two steps over MCP. Priya answers. The agent or a person adds the line to the spec, because notmycall never edits a spec or an ADR. If the answer deserves an ADR of its own, `notmycall adr <id>` drafts one in the format you use.
+
+`init` finds the usual folders, including those of spec-kit, OpenSpec, Kiro, adr-tools and MADR. It compares words, not meaning, so it can miss a passage, and an agent still has to read the spec it works from. [Setup, details and limits](docs/specs-and-adrs.md)
 
 ## What else it does
 
@@ -135,7 +145,7 @@ Then keep the ADR in `decisions/`, or set `decisions_dir: docs/adr` in `NOTMYCAL
 - **[Agents that answer](docs/agent-deciders.md).** Let an agent answer first for a role. A named person confirms or overturns it.
 - **[Slack and Discord](docs/chat.md).** Answer in chat. Slack is built in, and Discord goes through an MCP server your agent already has. Neither has been tried in a real workspace yet.
 
-More: [teams and owners](docs/teams.md), [history and the local page](docs/history.md), [limits, security and roadmap](docs/status.md), [the protocol](PROTOCOL.md).
+More: [specs and ADRs](docs/specs-and-adrs.md), [teams and owners](docs/teams.md), [history and the local page](docs/history.md), [limits, security and roadmap](docs/status.md), [the protocol](PROTOCOL.md).
 
 ## Status
 

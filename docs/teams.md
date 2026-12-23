@@ -117,4 +117,6 @@ The last list is there because anyone who can commit could have written that ans
 
 **To require a decision** whenever an area changes, set `require_decision: true` on that area, or `ci.require_decisions: true` for all of them.
 
+**To keep specs up to date,** set `ci.require_documented: true`. Then `ci` also fails while an answer is missing from [the spec or ADR it completes](specs-and-adrs.md#bring-the-answer-back).
+
 Next: [answer from Slack or Discord](chat.md), or [let an agent answer first](agent-deciders.md).

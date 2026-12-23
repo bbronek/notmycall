@@ -7,6 +7,7 @@ import { AGENTS } from '../../src/init.js';
 import { buildPackage, cliRepo } from '../cli/binary.js';
 import { createLoaf } from '../../examples/loaf/project.mjs';
 import { removeFolder } from '../remove-folder.js';
+import { answeredInvoices, documentedShop, familyPlan } from './documents.js';
 import { checkoutHistory, openQuestionFromCodex, refundBranch, releaseHistory, supersededQueue } from './history.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -110,6 +111,13 @@ const histories: Record<string, typeof checkoutHistory> = {
   'Check decisions before merge': refundBranch,
   'Keep the decisions folder small': supersededQueue,
   'Follow one decision': checkoutHistory,
+  'With your specs and ADRs': familyPlan,
+  'Name your documents': documentedShop,
+  'What agents get before they ask': documentedShop,
+  'List what a document leaves open': documentedShop,
+  'Tie a question to its document': documentedShop,
+  'Bring the answer back': answeredInvoices,
+  'Draft an ADR from an answer': answeredInvoices,
   'Ask once, for every agent': openQuestionFromCodex,
   'Start from CODEOWNERS': (repo) => repo.write('.github/CODEOWNERS', '* @alex\n/app/checkout/ @priya\n/db/ @sam @alex\n'),
 };
@@ -194,7 +202,7 @@ describe('the README and the guides', { timeout: 60_000 }, () => {
   )(
     'prints what %s shows for %s',
     (_file, _command, block) => {
-      const { run, remove } = block.file === 'README.md' ? loaf() : session(block);
+      const { run, remove } = block.file === 'README.md' && histories[block.section] === undefined ? loaf() : session(block);
       try {
         const transcript = block.body
           .split(/^\$ /m)

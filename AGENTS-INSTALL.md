@@ -42,6 +42,8 @@ notmycall doctor --json
 
 The setup is done when `ok` is `true`. A failed check has a `fix` that says what to do.
 
+If the repo has specs or ADRs in a usual folder, `init` names them under `sources` in `NOTMYCALL.yml`. If they are elsewhere, ask the user before you add their globs there. A `suggestions` entry in the output holds lines to add to a config that was there before. Then run `notmycall validate` and tell the user about each ADR it cannot read. Never edit an ADR to make it pass.
+
 If a `fix` says a command is not trusted, stop. Ask the user to read that command and approve it themselves with `notmycall trust`. Never run that for them.
 
 ## 4. Connect your agent

@@ -690,7 +690,7 @@ A gap is a place where a source says that something is not decided. Each entry o
 | `state` | `open` when nobody was asked, `asked` while a question waits, `assumed` or `answered`. |
 | `related` | The questions and decisions about the gap, in the shape of `decisions`. |
 
-An implementation leaves out a marker in code or in a comment, and a question that is checked off, struck through or followed by its answer. Which questions and decisions are about a gap is up to the implementation. notmycall takes one whose `origin` names that gap and no other, or that shares enough of its words.
+An implementation leaves out a marker in code or in a comment, and a question that is checked off, struck through or followed by its answer. Which questions and decisions are about a gap is up to the implementation. notmycall takes one whose `origin` names that gap and no other, or that shares enough of its words. For a proposed ADR, it also takes a decision whose id the ADR holds, as one drafted from that decision does.
 
 Each entry of `undocumented` is a decision that is [not in its document yet](#origin), with `id`, `question`, `decision`, `origin`, `file` and `line_to_add`, a line of Markdown that says the answer and links to the decision.
 

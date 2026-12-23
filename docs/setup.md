@@ -47,6 +47,8 @@ Ready. Start a new agent session to load the tools.
 | `.mcp.json` | The server that gives agents the tools. |
 | `decisions/` | Every answer, one markdown file each. |
 
+If the repo has specs or ADRs, `init` also [names them](specs-and-adrs.md#name-your-documents) in `NOTMYCALL.yml`.
+
 `init` asks nothing and never overwrites your files, so you can run it again.
 
 ## Try it without an agent
@@ -139,6 +141,7 @@ The answers come from two MCP resources: `notmycall://guide`, how to use the too
 | `ask_decider` | Asks that person, or records an assumption |
 | `check_decision` | Shows where one question stands, or lists all open ones |
 | `record_decision` | Writes down a decision a person gave in chat |
+| `list_gaps` | Lists what [your specs and ADRs](specs-and-adrs.md) leave open. Only there when `NOTMYCALL.yml` names them |
 
 Only `ask_decider` sends anyone a question. If a wrong guess is cheap, the agent records an assumption and keeps going. If not, it waits up to 45 seconds for an answer, then does other work and checks back.
 

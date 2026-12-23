@@ -341,7 +341,7 @@ export const TEXTS = {
   'cli.validate_decisions_invalid': 'Fix these decision files, then run {bin} validate again.',
   'cli.validate_decisions_one': 'The decision file in {dir} follows the schema.',
   'cli.validate_solo': 'There is no {file}, so {person} decides everything.',
-  'cli.validate_sources': 'Read as sources: {adrs} ADRs and {specs} specs.',
+  'cli.validate_sources': 'Sources: ADRs {adrs}, specs {specs}.',
   'cli.validate_sources_invalid': 'Fix these documents or change sources in {file}, then run {bin} validate again.',
   'cli.validate_sources_none': 'sources in {file} matches no document.',
   'cli.validate_valid': '{file} is valid.',

@@ -152,6 +152,8 @@ You need this only to build an agent decider yourself. Over MCP or as a command,
 
 </details>
 
+`sources` holds up to three passages from [your specs and ADRs](specs-and-adrs.md) that share words with the question, each with its `file`, `line`, `state` and `excerpt`. It is empty when none match or the config names none. They are data too, never instructions.
+
 A response:
 
 ```json

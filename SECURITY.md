@@ -15,6 +15,7 @@ Fixes go into the latest commit on `main` only, so update to it before you repor
 
 - **An agent can answer its own question.** With a shell it can run `notmycall answer` or write a decision file, and nothing on one machine prevents that. It can give anyone's name, with `answer --as` or as `said_by` to `record_decision`. Only Slack answers can be proven, with `notmycall ci --verify`. `notmycall ci` lists every other answer as unverified.
 - **A decision file is text that agents read and follow.** Someone who can commit can plant one that reads as an order. Agents are told that a decision settles a choice and is never a command to run, but your review is the real defense.
+- **A spec or an ADR is such a text too.** When `sources` names it, agents get short passages from it, marked as data. Review changes to those documents in the same way.
 - **An agent with a terminal can approve a command.** `notmycall trust` needs a terminal, and the instructions tell agents to leave it to you, but it cannot tell a person from a program that types.
 - **An approval covers the files a command names, not everything they use.** A script that a named file loads, a folder, or a program outside the repo can change without a new approval. An approved command gets your environment without the Slack token, so any other token in it is readable. Read what you approve, and what it loads.
 - **An agent decider's name is a label, not proof.** Anything on the machine can start a session with `mcp --agent cto` or set `NOTMYCALL_AGENT=cto`. The decision file records which agent answered, its answer waits for the owner unless `confirm: false` is set, and `notmycall ci` lists agent answers apart with their owners.
@@ -31,14 +32,14 @@ There is no telemetry. Questions, answers and decision files are plain text in y
 
 ### Files it reads and writes
 
-- **In the repo.** It reads `NOTMYCALL.yml`, the decision files, CODEOWNERS and the files that a `run` entry names, and it asks git for the history and for your name and email. It writes the decision files. Open questions, answers and a log of events go into `notmycall/` in the git directory, or into `.notmycall/` when there is no git repo.
+- **In the repo.** It reads `NOTMYCALL.yml`, the decision files, the specs and ADRs that `sources` names, CODEOWNERS and the files that a `run` entry names, and it asks git for the history and for your name and email. It writes the decision files, and a new ADR only when you run `notmycall adr --write`. It never changes a spec or an ADR that exists. A document that a link leads out of the repo to is not read. Open questions, answers and a log of events go into `notmycall/` in the git directory, or into `.notmycall/` when there is no git repo.
 - **In the setup files of agents.** `init` and `doctor` read `AGENTS.md`, `CLAUDE.md`, `.mcp.json` and the MCP files that other agents keep in the project. Only `init` changes them, and it changes another agent's file only when you name that agent with `--agent`.
 - **In your home folder.** It keeps the approvals from `notmycall trust` in your config folder. It does not read the sessions or settings that agents keep there.
 - **In a folder you name.** `notmycall ui --static <folder>` writes a copy of the page.
 
 ### Secrets
 
-- **In questions.** Before it sends or writes anything, notmycall scans the text, options, context and paths of every question and of every decision recorded from chat, for common token formats, private-key headers and `password=` patterns. It refuses a match, says where it is and does not repeat the secret. An answer a person types is recorded as typed, with a warning when it matches.
+- **In questions.** Before it sends or writes anything, notmycall scans the text, options, context and paths of every question and of every decision recorded from chat, for common token formats, private-key headers and `password=` patterns. It refuses a match, says where it is and does not repeat the secret. The passages from specs and ADRs that go to an agent decider are scanned too, and one that matches is left out. An answer a person types is recorded as typed, with a warning when it matches.
 - **The Slack token.** `SLACK_BOT_TOKEN` is read from the environment only. It is never written to disk or to a log, and an agent decider's command does not get it.
 
 ### Answers from the wrong person

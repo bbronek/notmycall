@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { renderDecision } from '../../src/decisions.js';
 import type { Decision } from '../../src/types.js';
 
-interface Repo {
+export interface Repo {
   root: string;
   git(...args: string[]): string;
   write(file: string, content: string): void;
@@ -78,7 +78,7 @@ const events = [
   { at: '2026-11-23T16:45:00Z', event: 'guard_hit', id: guestCheckout.id, asked_by: 'claude-code' },
 ];
 
-function commitWithStableHash(repo: Repo, author: string, at: string, message: string): void {
+export function commitWithStableHash(repo: Repo, author: string, at: string, message: string): void {
   repo.git('add', '--all');
   const identity = ['-c', `user.name=${author}`, '-c', `user.email=${author.toLowerCase()}@example.com`];
   const unsigned = ['-c', 'commit.gpgsign=false'];

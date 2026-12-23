@@ -14,6 +14,7 @@ The test suite runs on Linux, macOS and Windows. It also runs the commands shown
 | --- | --- | --- |
 | Command line, routing, decision files, `ci`, local page | Yes | |
 | MCP server | Yes, and used with Claude Code | [The other agents](setup.md#set-up-your-agent) |
+| [Specs and ADRs](specs-and-adrs.md) | With sample documents in the formats of spec-kit, adr-tools and MADR | A real project that works from specs |
 | Slack, built in | With a fake Slack client | A real workspace, the Slack mobile app |
 | Slack or Discord through your agent | Only notmycall's half | A real chat server |
 | [Agents that answer](agent-deciders.md) | With stand-ins for the agents | A real agent |
@@ -23,7 +24,8 @@ If you try something from the last column, please [say how it went](https://gith
 ## What it cannot do
 
 - **It cannot make an agent ask.** `init` writes rules for agents, and rules are not enforcement. An agent that does not notice it is guessing will not ask.
-- **It can miss an earlier decision.** It searches by words, paths and kind, not with a model, so a question worded very differently may not match.
+- **It can miss an earlier decision.** It searches by words, paths and kind, not with a model, so a question worded very differently may not match. The same goes for [specs and ADRs](specs-and-adrs.md#what-it-cannot-do).
+- **It does not write your specs and ADRs.** It says which line an answer belongs to, and a person or an agent adds it.
 - **It does not notify you without Slack.** Questions wait until someone runs `notmycall inbox` or opens the page.
 - **It does not control what an agent does.** It approves, blocks and sandboxes nothing.
 - **It has no hosted service.** Everything runs on your machines and in your repo.
@@ -41,7 +43,8 @@ It also has real gaps: an agent with a shell can answer its own question, and so
 | Question prompts built into an agent, such as AskUserQuestion in Claude Code or MCP elicitation | Ask the person in that session | Asks whoever owns that part of the code, and keeps the answer after the session |
 | Ask-a-human MCP servers | Ask one configured person or channel, and wait a few minutes | Picks the person by area and role, waits as long as it takes, and keeps answers in git |
 | Slack-native agents | Work and ask in a chat thread | Keeps the record in the repo, works with any agent that supports MCP, and needs no chat |
-| Decision records, such as adr-tools | Keep decisions that people write | Has agents read them before they act, and add to them when a person answers |
+| Decision records, such as adr-tools and MADR | Keep decisions that people write | Has agents read them before they act, and drafts a new one from an answer |
+| Spec-driven development, such as spec-kit, OpenSpec and Kiro | Has an agent write a spec, a plan and tasks, and build from them | Sends what the spec leaves open to its owner, and tracks the answer until the spec has it |
 | Approval layers | Approve or deny an agent's tool calls | Is about questions, not permissions |
 
 ## An open protocol
@@ -54,4 +57,4 @@ None of this is built yet. If you want to build one of these, open an issue firs
 
 1. **A Claude Code plugin.**
 2. **Release 0.2: customizing and pull requests.** Replace any default, sentence, policy or delivery path from the config, a template or a command, with no fork. A GitHub Action keeps one comment on each pull request with its open decisions.
-3. **Release 0.3: knowledge sources and an organization file.** A knowledge source can settle a question before anyone is asked, and repos can share one organization file.
+3. **Release 0.3: an organization file and sources outside the repo.** Repos can share one organization file, and a wiki can settle a question as [specs and ADRs](specs-and-adrs.md) do today.
