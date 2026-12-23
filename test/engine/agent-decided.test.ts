@@ -52,6 +52,18 @@ describe('Engine with an agent decider that may decide alone', () => {
     expect(await openTickets(repo.root)).toEqual([]);
   });
 
+  it.each([
+    [' three TIMES ', { decision: 'Three times', chosen: 0 }],
+    ['Three', { decision: 'Three', customAnswer: true }],
+  ])('records the text %j as an option only when it equals one', async (words, expected) => {
+    setUp();
+
+    await answered(agentAnswer(ANSWERED, { option: undefined, text: words }));
+
+    const { decision, chosen, customAnswer } = readDecision(repo.root, ID)!;
+    expect({ decision, chosen, customAnswer }).toEqual(expected);
+  });
+
   it('tells the owner in Slack as for an fyi note, and asks nothing', async () => {
     setUp(SLACK);
 

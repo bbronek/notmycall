@@ -33,7 +33,7 @@ import {
   type Transport,
   type TransportContext,
 } from './types.js';
-import { isoTime, posixPath } from './values.js';
+import { choosingOption, fold, isoTime, optionNamed, posixPath } from './values.js';
 
 export interface EngineOptions {
   /** Any directory inside the repo. */
@@ -148,7 +148,6 @@ type Routed = RouteQuery & Pick<Ticket, 'supersedes'>;
 const VIA: Record<Answer['via'], DecisionVia> = { cli: 'inbox', reaction: 'slack-reaction', reply: 'slack-reply' };
 
 const stopsWork = (priority: Priority) => priority === 'blocking' || priority === 'urgent';
-const fold = (words: string) => words.trim().toLowerCase();
 const posixPaths = (paths?: string[]) => paths?.map(posixPath);
 const limits = DEFAULTS.ask;
 
@@ -239,11 +238,8 @@ function reopenProblems(log: DecisionLog, id: string | undefined): string[] {
 }
 
 function recommended(options: string[] = [], recommendation: number | string): { index?: number; text: string } {
-  const index =
-    typeof recommendation === 'number'
-      ? recommendation
-      : options.findIndex((option) => fold(option) === fold(recommendation));
-  const option = options[index];
+  const index = typeof recommendation === 'number' ? recommendation : optionNamed(options, recommendation);
+  const option = index === undefined ? undefined : options[index];
   return option === undefined ? { text: String(recommendation) } : { index, text: option };
 }
 
@@ -328,7 +324,8 @@ function overturns(previous: Decision | undefined, choice: Choice): Pick<Decisio
   return { overturned, followUp: overturned ? 'open' : undefined };
 }
 
-function decide(question: Asked, previous: Decision | undefined, answer: Answer): Decision {
+function decide(question: Asked, previous: Decision | undefined, given: Answer): Decision {
+  const answer = choosingOption(question.options, given);
   const decision = chosen(question, answer);
   const custom = answer.option === undefined;
   return {
@@ -813,13 +810,14 @@ export class Engine {
   ): Promise<Settled | { ticket: Ticket } | undefined> {
     const { agent } = route;
     if (agent?.key !== ticket.decider) return undefined;
-    const answer = await session.agents.read(ticket.id);
-    if (!answer) {
+    const given = await session.agents.read(ticket.id);
+    if (!given) {
       const waited = this.options.now().getTime() - Date.parse(ticket.askedAt);
       if (waited < agent.answerWithinMs) return undefined;
       await this.handedOver(session, ticket, 'slow');
       return { ticket: await this.toPerson(session, ticket, route) };
     }
+    const answer = choosingOption(ticket.options, given);
     const checked = checkAgentAnswer(ticket, asDecideResponse(answer), { by: agent.key, at: answer.at });
     if (!checked.ok || answer.by !== agent.key) {
       await this.handedOver(session, ticket, 'invalid');

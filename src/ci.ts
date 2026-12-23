@@ -13,6 +13,7 @@ import {
   TOKEN_VARIABLE,
 } from './transports/slack.js';
 import { type Area, type Config, type Decision, type DecisionVia, NotMyCallError } from './types.js';
+import { choosingOption } from './values.js';
 
 const FALLBACK_BASES = ['origin/HEAD', 'main', 'master'];
 const VERIFIABLE: readonly DecisionVia[] = ['slack-reaction', 'slack-reply'];
@@ -138,8 +139,9 @@ function linkOf(evidence: string): Link | undefined {
 function readsAs(reply: string, decision: Decision): boolean {
   const answer = parseReply(reply, decision.options?.length ?? 0);
   if (answer === undefined) return false;
-  if (answer.option === undefined) return decision.customAnswer === true && answer.text === decision.decision;
-  return answer.option === decision.chosen && answer.text === decision.note;
+  if (answer.option === undefined && decision.customAnswer) return answer.text === decision.decision;
+  const { option, text: note } = choosingOption(decision.options, answer);
+  return option !== undefined && option === decision.chosen && note === decision.note;
 }
 
 async function threadOf(slack: SlackApi, channel: string, ts: string) {

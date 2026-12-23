@@ -445,7 +445,7 @@ Only the two Slack values carry `evidence` that a tool can check against the mes
 When a person answers an `assumed` decision, a writer rewrites the file:
 
 - `status` becomes `decided`, and `awaiting` is removed.
-- `chosen_option` names the option chosen, or `custom_answer: true` marks an answer in the decider's own words, which go into `decision`.
+- `chosen_option` names the option chosen, or `custom_answer: true` marks an answer in the decider's own words, which go into `decision`. A text that equals an option, once trimmed and lowercased, chooses that option.
 - `assumed_option`, `assumed_by`, `reason`, `confidence` and `model` stay.
 - `overturned` says whether the answer overturns the assumption. If it does, `follow_up` becomes `open`.
 

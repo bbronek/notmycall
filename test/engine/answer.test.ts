@@ -115,6 +115,33 @@ describe('Engine.answer', () => {
     expect(written?.followUp).toBe(overturned ? 'open' : undefined);
   });
 
+  it.each([
+    ['the option the agent assumed', '  yes, EMAIL only ', { decision: 'Yes, email only', chosen: 0, overturned: false }],
+    ['another option', 'No, account required', { decision: 'No, account required', chosen: 1, overturned: true }],
+  ])('takes a text that equals %s as that option', async (_, words, expected) => {
+    repo = engineRepo();
+    const id = await ask(guestCheckout);
+    await repo.engine(fakeClock(ANSWERED)).answer(id, { text: words, by: ME });
+
+    const written = readDecision(repo.root, id);
+    expect(written).toMatchObject({ status: 'decided', ...expected });
+    expect(written).not.toHaveProperty('customAnswer');
+    expect(written).not.toHaveProperty('note');
+  });
+
+  it.each(['Yes, email', 'Yes, email only.', 'Yes email only'])(
+    'keeps %j, which only comes close to an option, as own words',
+    async (words) => {
+      repo = engineRepo();
+      const id = await ask(guestCheckout);
+      await repo.engine(fakeClock(ANSWERED)).answer(id, { text: words, by: ME });
+
+      const written = readDecision(repo.root, id);
+      expect(written).toMatchObject({ decision: words, customAnswer: true, overturned: true, followUp: 'open' });
+      expect(written).not.toHaveProperty('chosen');
+    },
+  );
+
   it('takes an answer to an assumption made in another clone only from the person it awaits', async () => {
     repo = engineRepo(example);
     const id = await ask(guestCheckout);

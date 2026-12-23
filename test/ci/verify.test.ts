@@ -104,6 +104,21 @@ describe('verifySlack', () => {
     expect(await problems(slack, [option, ownWords])).toEqual([undefined, undefined]);
   });
 
+  it('verifies a reply that writes out an option, recorded as that option or, as before, as own words', async () => {
+    const slack = new FakeSlack();
+    const guests = await asked(slack, '2027-01-12-guest-checkout');
+    slack.reply(PRIYA, 'decide: no, account required');
+    const { customAnswer, ...ownWords } = await guests.answer();
+    const option = { ...ownWords, decision: 'No, account required', chosen: 1 };
+    const other = { ...option, decision: 'Yes, email only', chosen: 0 };
+
+    expect(await problems(slack, [option, { ...ownWords, customAnswer }, other])).toEqual([
+      undefined,
+      undefined,
+      expect.any(String),
+    ]);
+  });
+
   it('fails an answer whose permalink leads to another question or another channel', async () => {
     const slack = new FakeSlack();
     const guests = await asked(slack, '2027-01-12-guest-checkout');
