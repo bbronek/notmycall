@@ -37,5 +37,5 @@ export function choosingOption<T extends { option?: number; text?: string }>(
 }
 
 export function posixPath(path: string): string {
-  return path.replaceAll('\\', '/');
+  return path.replaceAll('\\', '/').replace(/^(?:\.\/+)+(?=[^/])/, '');
 }

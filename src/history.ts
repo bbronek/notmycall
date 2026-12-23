@@ -67,7 +67,7 @@ function peopleNamed(config: Pick<Config, 'people'>, by: string): Set<string> {
 }
 
 export function repoPath(path: string): string {
-  const posix = posixPath(path).replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
+  const posix = posixPath(path).replace(/\/+$/, '');
   return posix === '.' ? '' : posix;
 }
 

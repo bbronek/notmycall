@@ -126,9 +126,12 @@ describe('Engine.ask', () => {
     expect(clock.slept).toEqual([]);
   });
 
-  it('routes by NOTMYCALL.yml and stores Windows paths in POSIX form', async () => {
+  it.each([
+    ['Windows paths in POSIX form', 'app\\checkout\\cart.rb'],
+    ['paths that start with ./ without it', './app/checkout/cart.rb'],
+  ])('routes by NOTMYCALL.yml and stores %s', async (_, path) => {
     repo = engineRepo(example);
-    const request = { ...guestCheckout, recommendation: undefined, paths: ['app\\checkout\\cart.rb'] };
+    const request = { ...guestCheckout, recommendation: undefined, paths: [path] };
     await repo.engine(fakeClock(START)).ask(request);
 
     expect(await openTickets()).toEqual([

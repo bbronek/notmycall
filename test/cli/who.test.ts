@@ -25,6 +25,7 @@ describe('notmycall who', { timeout: 30_000 }, () => {
     };
     expect(notmycall('app/checkout/cart.rb', '--kind', 'scope')).toEqual(checkout);
     expect(notmycall('who', 'app/checkout/cart.rb', '--kind', 'scope')).toEqual(checkout);
+    expect(notmycall('who', './app/checkout/cart.rb', '--kind', 'scope')).toEqual(checkout);
     expect(notmycall('who', 'lib/tasks/cleanup.rake').stdout).toBe(
       'alex decides, because nothing claims this, so it goes to the default.\n',
     );
