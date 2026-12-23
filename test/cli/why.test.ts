@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -113,6 +113,19 @@ describe('notmycall why', { timeout: 30_000 }, () => {
       'Q: Guest checkout?\nA: Yes.\nNote: Business customers only.\n     We need the \\u001b[31mVAT ID.\n';
     expect(binary.run(folder, ['why', 'app/cart.rb']).stdout).toContain(`\n\n${block}\n`);
     expect(binary.run(folder, ['log', '2027-01-12-guest-checkout']).stdout).toContain(block);
+  });
+
+  it('passes on what git says when it cannot read the history', () => {
+    const { made } = checkoutHistory();
+    repo = made;
+    const sha = made.git('rev-parse', 'HEAD~1').trim();
+    rmSync(join(made.root, '.git', 'objects', sha.slice(0, 2), sha.slice(2)), { force: true });
+
+    const { status, stderr } = binary.run(made.root, ['why', 'app/checkout/cart.rb']);
+
+    expect(status).toBe(1);
+    expect(stderr).toContain(sha);
+    expect(stderr).not.toContain('TypeError');
   });
 
   it('shows the decisions that cover a path in a folder outside git', () => {

@@ -1438,8 +1438,8 @@ function withoutAdvice({ message }: Error): string {
 }
 
 function failure(error: unknown): number {
-  const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
-  if (error instanceof UsageError || code?.startsWith('ERR_PARSE_ARGS_')) {
+  const code = String((error as NodeJS.ErrnoException | undefined)?.code);
+  if (error instanceof UsageError || code.startsWith('ERR_PARSE_ARGS_')) {
     const [name] = process.argv.slice(2);
     const command = isCommand(name) ? `${BIN} ${name}` : BIN;
     print([withoutAdvice(error as Error), text('cli.help', { command })], process.stderr);
