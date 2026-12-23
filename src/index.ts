@@ -16,6 +16,8 @@ export {
   type EngineOptions,
   type FindRequest,
   type FindResult,
+  type GapsRequest,
+  type GapsResult,
   type RecordRequest,
   type RecordResult,
   type SyncResult,

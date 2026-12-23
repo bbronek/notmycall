@@ -1,4 +1,5 @@
 import { FRONTMATTER, frontmatterOf } from './decisions.js';
+import { DEFAULTS } from './defaults.js';
 
 /** A paragraph, a list item with what is nested in it, or a row of a table, on one line of text. */
 export interface Block {
@@ -36,6 +37,15 @@ const INDENTED = /^(?: {2}|\t)/;
 
 function insideCode(line: string, index: number): boolean {
   return (line.slice(0, index).split('`').length - 1) % 2 === 1;
+}
+
+/** The start of a passage as plain text, cut at a word when it is long. */
+export function excerpt(markdown: string): string {
+  const words = plain(markdown);
+  const max = DEFAULTS.sources.excerptMaxLength;
+  if (words.length <= max) return words;
+  const space = words.lastIndexOf(' ', max - 3);
+  return `${words.slice(0, space > 0 ? space : max - 3)}...`;
 }
 
 /** The lines of a document with its fenced code and its comments emptied, so that every line keeps its number. */

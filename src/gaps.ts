@@ -1,5 +1,11 @@
-import { type Block, plain, type Section } from './markdown.js';
+import { DEFAULTS } from './defaults.js';
+import { repoPath, within } from './history.js';
+import { anchor, type Block, excerpt, plain, type Section } from './markdown.js';
+import { type Origin, parseOrigin } from './origin.js';
+import { resolveRoute } from './routing.js';
+import { topicWords } from './search.js';
 import type { SourceDocument } from './sources.js';
+import type { Config, Related } from './types.js';
 
 export type GapMarker = 'clarification' | 'tbd' | 'todo' | 'question' | 'proposed';
 
@@ -11,6 +17,17 @@ export interface Gap {
   heading?: string;
   marker: GapMarker;
   text: string;
+  /** The paths that the passage names. */
+  paths: string[];
+}
+
+export interface OpenGap extends Gap {
+  /** Who would decide it, as a question about the paths it names, or about the document itself, is routed. */
+  decider: string;
+  because: string;
+  state: 'open' | 'asked' | 'assumed' | 'answered';
+  /** The questions and decisions about it. */
+  related: Related[];
 }
 
 const CLARIFICATION = /\[needs clarification\s*:([^\]]+)\]/gi;
@@ -68,7 +85,9 @@ export function gapsIn(document: SourceDocument): Gap[] {
   const { file, source } = document;
   if (source === 'adr') {
     if (document.state === 'proposed') {
-      return [{ file, line: document.statusLine, marker: 'proposed', text: document.title }];
+      const { statusLine: line, title: text } = document;
+      const paths = document.document.sections.flatMap(({ blocks }) => blocks.flatMap((block) => pathsIn(block.text)));
+      return [{ file, line, marker: 'proposed', text, paths }];
     }
     if (document.state !== 'accepted') return [];
   }
@@ -76,7 +95,57 @@ export function gapsIn(document: SourceDocument): Gap[] {
     const heading = section.heading === '' ? undefined : section.heading;
     const blocks = underQuestions(section) ? openQuestions(section) : section.blocks;
     return blocks.flatMap((block) =>
-      openIn(section, block).map(({ marker, text }) => ({ file, line: block.line, heading, marker, text })),
+      openIn(section, block).map(({ marker, text }) => {
+        return { file, line: block.line, heading, marker, text: excerpt(text), paths: pathsIn(block.text) };
+      }),
     );
+  });
+}
+
+/** The paths with a folder in them that a text names. */
+export function pathsIn(text: string): string[] {
+  return text
+    .split(/[\s`"'()[\]<>,;]+/)
+    .filter((word) => word.includes('/') && !word.startsWith('/') && !word.includes('://'))
+    .map((word) => repoPath(word.replace(/(?:\/\*+)+(?:\.\w+)?$|[.:!?]+$/g, '')))
+    .filter((path) => path.includes('/'));
+}
+
+function covers({ file, heading, line }: Origin, gap: Gap): boolean {
+  if (file !== gap.file) return false;
+  if (line !== undefined) return line === gap.line;
+  return heading === undefined || heading === anchor(gap.heading ?? '');
+}
+
+/** True when the item is about the gap: its origin names this gap and no other, or it shares enough words with it. */
+function isAbout({ question, origin }: Related, gap: Gap, gaps: Gap[]): boolean {
+  const place = origin === undefined ? undefined : parseOrigin(origin);
+  if (place && covers(place, gap) && gaps.filter((other) => covers(place, other)).length === 1) return true;
+  const { near, elsewhere } = DEFAULTS.sources.gaps;
+  const { minMatch, minSharedWords } = place?.file === gap.file ? near : elsewhere;
+  const words = topicWords(gap.text);
+  const asked = topicWords(question);
+  const shared = [...words].filter((word) => asked.has(word)).length;
+  return shared >= minSharedWords && shared / words.size >= minMatch;
+}
+
+const STATES = [
+  ['decided', 'answered'],
+  ['assumed', 'assumed'],
+  ['open', 'asked'],
+] as const;
+
+/** The gaps of the documents in these paths, with who would decide each and what was asked about it already. */
+export function openGaps(documents: SourceDocument[], items: Related[], config: Config, paths: string[] = []): OpenGap[] {
+  const folders = paths.map(repoPath);
+  const wanted = ({ file }: SourceDocument) => folders.length === 0 || folders.some((path) => within(path, file));
+  return documents.filter(wanted).flatMap((document) => {
+    const gaps = gapsIn(document);
+    return gaps.map((gap): OpenGap => {
+      const { decider, because } = resolveRoute(config, { paths: gap.paths.length > 0 ? gap.paths : [gap.file] });
+      const related = items.filter((item) => item.state !== 'superseded' && isAbout(item, gap, gaps));
+      const state = STATES.find(([found]) => related.some((item) => item.state === found))?.[1] ?? 'open';
+      return { ...gap, decider: decider.key, because, state, related };
+    });
   });
 }

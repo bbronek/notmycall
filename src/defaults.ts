@@ -145,6 +145,11 @@ export const DEFAULTS = {
     dateTimeoutMs: 2_000,
     excerptMaxLength: 300,
     find: { limit: 5, minMatch: 0.3, minSharedWords: 2 },
+    gaps: {
+      limit: 20,
+      near: { minMatch: 0.4, minSharedWords: 2 },
+      elsewhere: { minMatch: 0.6, minSharedWords: 3 },
+    },
     guard: { limit: 3, minMatchAdr: 0.5, minMatchSpec: 0.6, minSharedWords: 3, maxHolders: 5, maxWords: 120 },
     maxBytes: 1024 * 1024,
     namingLimit: 10,

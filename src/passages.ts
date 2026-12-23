@@ -1,7 +1,7 @@
 import { DEFAULTS } from './defaults.js';
-import { openIn } from './gaps.js';
+import { openIn, pathsIn } from './gaps.js';
 import { repoPath, within } from './history.js';
-import { plain, type Section } from './markdown.js';
+import { excerpt, type Section } from './markdown.js';
 import { parseOrigin, sectionAt } from './origin.js';
 import { topicWords } from './search.js';
 import type { Adr, SourceDocument, Spec } from './sources.js';
@@ -65,25 +65,9 @@ function specPassages({ source, file, title, document }: Spec): Passage[] {
   });
 }
 
-function pathsIn(text: string): string[] {
-  return text
-    .split(/[\s`"'()[\]<>,;]+/)
-    .filter((word) => word.includes('/') && !word.startsWith('/') && !word.includes('://'))
-    .map((word) => repoPath(word.replace(/(?:\/\*+)+(?:\.\w+)?$|[.:!?]+$/g, '')))
-    .filter((path) => path.includes('/'));
-}
-
 /** True when a text names a file or folder that is, holds or lies in one of the paths. */
 function names(text: string, paths: string[]): boolean {
   return paths.length > 0 && pathsIn(text).some((named) => paths.some((path) => within(named, path) || within(path, named)));
-}
-
-function excerptOf(text: string): string {
-  const words = plain(text);
-  const max = DEFAULTS.sources.excerptMaxLength;
-  if (words.length <= max) return words;
-  const space = words.lastIndexOf(' ', max - 3);
-  return `${words.slice(0, space > 0 ? space : max - 3)}...`;
 }
 
 function passagesOf(documents: SourceDocument[]): Passage[] {
@@ -103,7 +87,7 @@ function best(passages: Array<Passage & { match: number }>, limit: number): Foun
     });
   return kept
     .slice(0, limit)
-    .map(({ found, text, match }) => ({ ...found, excerpt: excerptOf(text), match: Math.round(match * 100) / 100 }));
+    .map(({ found, text, match }) => ({ ...found, excerpt: excerpt(text), match: Math.round(match * 100) / 100 }));
 }
 
 function namedBy(origin: string | undefined, documents: SourceDocument[]): (passage: Passage) => boolean {

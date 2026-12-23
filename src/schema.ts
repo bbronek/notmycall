@@ -2,7 +2,7 @@ import { parseDocument } from 'yaml';
 import { z } from 'zod';
 import { at, fileSchema } from './config.js';
 import { FRONTMATTER } from './decisions.js';
-import { askInput, checkInput, findInput, recordInput, whoInput } from './mcp.js';
+import { askInput, checkInput, findInput, gapsInput, recordInput, whoInput } from './mcp.js';
 import { CONFIG_FILE } from './names.js';
 import { FOLLOW_UPS, ID_PATTERN, KIND_PATTERN, STATUSES, VIAS } from './record.js';
 import { type TextKey, text } from './texts.js';
@@ -72,6 +72,7 @@ const TOOLS = {
   ask_decider: askInput,
   check_decision: checkInput,
   record_decision: recordInput,
+  list_gaps: gapsInput,
 };
 
 function document(file: string, title: string, schema: JsonSchema): JsonSchema {

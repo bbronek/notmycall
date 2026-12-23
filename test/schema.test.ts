@@ -128,8 +128,8 @@ describe('buildSchemas', () => {
     for (const fields of wrong) expect(decisionSchema.safeParse({ ...valid, ...fields }).success).toBe(false);
   });
 
-  it('describes the input of each of the five tools as the server lists it', async () => {
-    const repo = serverRepo('people:\n  priya: {}\ndefault: priya\n');
+  it('describes the input of each of the six tools as the server lists it when the config names sources', async () => {
+    const repo = serverRepo('people:\n  priya: {}\ndefault: priya\nsources:\n  specs: [specs/*.md]\n');
     const { now, sleep } = fakeClock('2027-01-12T10:00:00Z');
     const server = await createServer({ cwd: repo.root, now, sleep });
     const client = new Client({ name: 'test-client', version: '1.0.0' });
@@ -140,7 +140,7 @@ describe('buildSchemas', () => {
       const { tools } = await client.listTools();
       const listed = tools.map(({ name, inputSchema: { $schema, ...input } }) => [name, input]);
 
-      expect(listed).toHaveLength(5);
+      expect(listed).toHaveLength(6);
       expect(buildSchemas()['tools.v1.json']!.$defs).toEqual(Object.fromEntries(listed));
     } finally {
       await client.close();

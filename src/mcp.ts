@@ -8,6 +8,7 @@ import * as z from 'zod';
 import { AgentInbox } from './agents/inbox.js';
 import { loadConfig, repoRoot } from './config.js';
 import { sourceDocuments, sourcesForAgent } from './consult.js';
+import { DEFAULTS } from './defaults.js';
 import { Engine, type EngineOptions, type WithFollowUps } from './engine.js';
 import { configExplained, guideTopics, renderGuide } from './guide.js';
 import { CONFIG_FILE, ENV_PREFIX, PACKAGE } from './names.js';
@@ -21,6 +22,7 @@ import {
   findResult,
   type Flat,
   flatResult,
+  gapsResult,
   questionsResult,
   recordResult,
   whoResult,
@@ -45,6 +47,8 @@ const paths = z.array(z.string()).optional();
 const origin = z.string().optional();
 
 export const findInput = z.object({ topic: z.string(), kind, paths, limit: z.number().int().min(1).optional() });
+
+export const gapsInput = z.object({ paths, limit: z.number().int().min(1).optional() });
 
 export const whoInput = z.object({ kind, paths });
 
@@ -192,6 +196,14 @@ export async function createServer(options: ServerOptions, engine = new Engine(o
       return reply(await engine.record({ ...request, saidBy, confirmNew, askedBy: askedBy(ctx) }), recordResult);
     },
   );
+
+  if (config?.sources) {
+    server.registerTool(
+      'list_gaps',
+      { description: text('tool.list_gaps'), inputSchema: gapsInput },
+      async ({ paths, limit = DEFAULTS.sources.gaps.limit }) => reply(await engine.gaps({ paths, limit }), gapsResult),
+    );
+  }
 
   if (decider) registerDeciderTools(server, options, engine, decider);
 

@@ -7,10 +7,12 @@ import { consult, sourceDocuments, sourcesForAgent } from './consult.js';
 import { DecisionLog } from './decisions.js';
 import { DEFAULTS } from './defaults.js';
 import { BIN, CONFIG_FILE } from './names.js';
+import { type OpenGap, openGaps } from './gaps.js';
+import { completes } from './history.js';
 import { checkOrigin } from './origin.js';
 import { ID_PATTERN } from './record.js';
 import { resolveRoute } from './routing.js';
-import { findRelated, foundDecision } from './search.js';
+import { findRelated, foundDecision, foundTicket } from './search.js';
 import { findSecret } from './secrets.js';
 import { appendEvent, type HandOverCause, type LogEvent, readEvents, stateDir, syncDue, TicketStore } from './state.js';
 import { text, type TextKey } from './texts.js';
@@ -103,6 +105,17 @@ export type WithFollowUps<T> = T & { openFollowUps: Decision[] };
 export type FindResult =
   /** `sources` is absent when NOTMYCALL.yml names no specs or ADRs, or when only decisions were asked for. */
   { status: 'found' | 'none'; decisions: Related[]; sources?: FoundSource[]; next: string } | Refused;
+
+export interface GapsRequest {
+  /** Documents or folders. Without any, every document that NOTMYCALL.yml names. */
+  paths?: string[];
+  limit?: number;
+}
+
+/** `undocumented` holds the answers that the spec or ADR they complete does not say yet. */
+export type GapsResult =
+  | { status: 'found' | 'none'; gaps: OpenGap[]; total: number; undocumented: Decision[]; next: string }
+  | Refused;
 
 export type WhoResult =
   | {
@@ -747,6 +760,26 @@ export class Engine {
       const status = decisions.length + (sources?.length ?? 0) > 0 ? 'found' : 'none';
       const next = sources?.length ? 'next.found_sources' : (`next.${status}` as const);
       return { status, decisions, ...(sources && { sources }), next: text(next) };
+    });
+  }
+
+  /**
+   * Lists what the specs and ADRs leave open, who would decide each, and what was asked about it already, with the
+   * answers that are not in their document yet. Asks nobody.
+   */
+  async gaps({ paths = [], limit = Infinity }: GapsRequest = {}): Promise<WithFollowUps<GapsResult>> {
+    return this.agentCall<GapsResult>(async ({ config, context, log, tickets }) => {
+      const today = isoTime(this.options.now()).slice(0, 10);
+      const decisions = log.list();
+      const recorded = new Set(decisions.map(({ id }) => id));
+      const open = (await tickets.list()).filter(({ id }) => !recorded.has(id));
+      const items = [...decisions.map((decision) => foundDecision(decision, today)), ...open.map(foundTicket)];
+      const gaps = openGaps(sourceDocuments(context.cwd, config) ?? [], items, config, paths);
+      const wanted = (decision: Decision) => paths.length === 0 || paths.some((path) => completes(decision, path));
+      const answers = undocumented(context.cwd, decisions.filter(wanted));
+      const status = gaps.length + answers.length > 0 ? 'found' : 'none';
+      const next = text(status === 'found' ? 'next.gaps' : 'next.gaps_none');
+      return { status, gaps: gaps.slice(0, limit), total: gaps.length, undocumented: answers, next };
     });
   }
 

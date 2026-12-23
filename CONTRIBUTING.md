@@ -63,6 +63,7 @@ Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 | How specs and ADRs are read | `src/sources.ts`, on top of `src/markdown.ts` |
 | What specs and ADRs say about a question | `src/passages.ts`, called through `src/consult.ts` |
 | The document a question completes, and whether it says the answer | `src/origin.ts`, `src/completion.ts` |
+| What specs and ADRs leave open | `src/gaps.ts` |
 | How earlier decisions are found | `src/search.ts` |
 | The MCP tools | `src/mcp.ts` for the server, `src/results.ts` for what it returns |
 | `init` and `doctor` | `src/init.ts` |

@@ -563,7 +563,7 @@ A check compares a branch with its base, using git and `NOTMYCALL.yml` alone:
 
 ## The MCP tools
 
-An implementation serves agents five tools over the [Model Context Protocol](https://modelcontextprotocol.io/). [`schema/tools.v1.json`](schema/tools.v1.json) holds the input schema of each one.
+An implementation serves agents these tools over the [Model Context Protocol](https://modelcontextprotocol.io/). [`schema/tools.v1.json`](schema/tools.v1.json) holds the input schema of each one.
 
 | Tool | What it does | Sends a message |
 | --- | --- | --- |
@@ -572,6 +572,7 @@ An implementation serves agents five tools over the [Model Context Protocol](htt
 | `ask_decider` | Asks the person the route names, or records an assumption. | yes, unless it returns related decisions |
 | `check_decision` | Returns the state of one question, or lists every open question, after an optional wait. | no |
 | `record_decision` | Writes down a decision a person gave in a conversation with the agent, as `decided` with `via: chat`. | no |
+| `list_gaps` | Lists what the [sources](#sources) leave open, and the answers their documents do not say yet. Offered only when the config names sources. | no |
 
 ### Inputs
 
@@ -596,6 +597,8 @@ An implementation serves agents five tools over the [Model Context Protocol](htt
 `check_decision` takes `ticket`, the id of a question, and `wait_seconds`, 0 by default, where a longer wait than 50 is cut to 50. `resolve` closes the follow-up of the decision `ticket` names.
 
 `record_decision` takes `question` and `decision`, which are required, `title`, `kind`, `paths`, `origin`, `context` and `confirm_new`. `said_by` is the person key of who decided, and is required when `people` lists more than one person.
+
+`list_gaps` takes `paths`, documents or folders to look in, and `limit`, at least 1 and 20 by default.
 
 These rules hold for every tool:
 
@@ -637,6 +640,7 @@ Every result is a flat JSON object with `snake_case` keys. It is the `structured
 | `check_decision` without `ticket` | `open` | `tickets`: a list of `ticket`, `decider`, `priority`, `asked_at` |
 | `record_decision` | `recorded` | `id`, `file` |
 | `find_decision`, `ask_decider`, `record_decision` | `found`, `none` or `review_existing` | `sources`, only when the config names [sources](#sources). See [below](#what-the-sources-say). |
+| `list_gaps` | `found` or `none` | `gaps`, `total`, the number of gaps without the `limit`, and `undocumented`. See [Gaps](#gaps). |
 | any | `refused` | `reason` and `messages`, a list of sentences. Nothing was sent or written. |
 
 A refusal is a normal result, not a tool error. Its `reason` is one of these:
@@ -674,6 +678,21 @@ The order of truth is this:
 1. An accepted ADR and a specification stand until a person changes them.
 2. A decision that names a document completes that document.
 3. When a decision and a document, or two documents, disagree, an implementation MUST NOT pick one. It returns both with their dates, and the agent asks the owner.
+
+#### Gaps
+
+A gap is a place where a source says that something is not decided. Each entry of `gaps` has `file`, `line`, `heading`, `text` and:
+
+| Field | Value |
+| --- | --- |
+| `marker` | `clarification` for `[NEEDS CLARIFICATION: ...]`, `tbd` for `TBD`, `todo` for `TODO`, `question` for an item under a heading such as `Open questions`, or `proposed` for a proposed ADR. |
+| `decider`, `because` | The route of a question about the paths that the passage names, or about the document when it names none. |
+| `state` | `open` when nobody was asked, `asked` while a question waits, `assumed` or `answered`. |
+| `related` | The questions and decisions about the gap, in the shape of `decisions`. |
+
+An implementation leaves out a marker in code or in a comment, and a question that is checked off, struck through or followed by its answer. Which questions and decisions are about a gap is up to the implementation. notmycall takes one whose `origin` names that gap and no other, or that shares enough of its words.
+
+Each entry of `undocumented` is a decision that is [not in its document yet](#origin), with `id`, `question`, `decision`, `origin`, `file` and `line_to_add`, a line of Markdown that says the answer and links to the decision.
 
 ### Example calls
 

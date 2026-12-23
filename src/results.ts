@@ -1,6 +1,6 @@
 import { documentLine } from './completion.js';
 import { sourceFields } from './consult.js';
-import type { CheckResult, FindResult, RecordResult, WhoResult, WithFollowUps } from './engine.js';
+import type { CheckResult, FindResult, GapsResult, RecordResult, WhoResult, WithFollowUps } from './engine.js';
 import type { BranchCheck, SlackProof, UndecidedArea } from './ci.js';
 import type { Commit } from './git.js';
 import type { GuideTopic } from './guide.js';
@@ -301,6 +301,20 @@ export function findResult(result: FindResult): Flat {
   if (result.status === 'refused') return askResult(result);
   const { status, decisions, sources, next } = result;
   return { status, decisions: decisions.map(listed), ...listedSources(sources), next };
+}
+
+export function gapsResult(result: GapsResult): Flat {
+  if (result.status === 'refused') return askResult(result);
+  const { status, gaps, total, undocumented, next } = result;
+  return {
+    status,
+    gaps: gaps.map(({ file, line, heading, marker, text: words, decider, because, state, related }) => {
+      return { file, line, heading, marker, text: words, decider, because, state, related: related.map(listed) };
+    }),
+    total,
+    undocumented: undocumented.map(listedUndocumented),
+    next,
+  };
 }
 
 export function whoResult(result: WhoResult): Flat {

@@ -36,6 +36,7 @@ import { DEFAULTS } from './defaults.js';
 import { Engine, type SyncResult } from './engine.js';
 import { type Commit, git } from './git.js';
 import { CONFIG_TOPIC, configTopic, guideTopics, isTopic, renderGuide, TOPICS } from './guide.js';
+import type { OpenGap } from './gaps.js';
 import * as history from './history.js';
 import type { AgentName } from './init.js';
 import { BIN, CONFIG_FILE, ENV_PREFIX } from './names.js';
@@ -52,6 +53,7 @@ import {
   type Flat,
   guideResult,
   flatResult,
+  gapsResult,
   showResult,
   storyResult,
   summaryResult,
@@ -996,6 +998,31 @@ async function why(args: string[]): Promise<number> {
   return 0;
 }
 
+function gapBlock({ file, line, heading, marker, text: words, decider, because, state, related }: OpenGap): string[] {
+  const head = [`${file}:${line}`, text(`cli.gap_${marker}`), text(`cli.gap_${state}`)];
+  const about = related.map(({ id, decision }) => (decision === undefined ? id : `${id}: ${decision}`));
+  const lines = [
+    head.join('   '),
+    heading === undefined || heading === words ? words : `${heading} > ${words}`,
+    ...about,
+    ...(state === 'open' ? [text('cli.who_route', { person: decider, because })] : []),
+  ];
+  return lines.map(printable);
+}
+
+async function gaps(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: 'boolean' } } });
+  const result = await engine().gaps({ paths: positionals.map(insideRepo) });
+  if (values.json) return json(flatResult(result, gapsResult));
+  if (result.status === 'refused') return refused(result);
+  const { sources } = await loadConfig(cwd);
+  const incomplete = undocumentedLines(result.undocumented);
+  const listed = result.gaps.map(gapBlock);
+  const none = sources ? text('cli.gaps_none') : text('cli.gaps_no_sources', { file: CONFIG_FILE, bin: BIN });
+  print(spaced([...(listed.length > 0 ? listed : [[none]]), ...(incomplete.length > 0 ? [incomplete] : [])]));
+  return 0;
+}
+
 type AgentAnswerState = 'awaiting' | 'confirmed' | 'overturned' | 'decided';
 
 function agentAnswers({ waiting, unverified, verifiable }: BranchCheck): Decision[] {
@@ -1474,6 +1501,7 @@ const COMMANDS = {
   defer,
   diff,
   doctor,
+  gaps,
   guide,
   inbox,
   init,
