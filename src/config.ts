@@ -606,7 +606,10 @@ function toConfig(file: ConfigFile, source: string | undefined): Config {
         match,
         ...(people_only === undefined ? {} : { peopleOnly: people_only }),
       })) ?? defaults.policies,
-    decisionsDir: file.decisions_dir === undefined ? defaults.decisionsDir : posix.normalize(posixPath(file.decisions_dir)),
+    decisionsDir:
+      file.decisions_dir === undefined
+        ? defaults.decisionsDir
+        : posix.normalize(posixPath(file.decisions_dir)).replace(/\/$/, ''),
     ...(source === undefined ? {} : { source }),
   };
 }

@@ -277,6 +277,10 @@ describe('parseConfig', () => {
     },
   );
 
+  it('reads a decisions directory written with a slash at its end like the same one without', () => {
+    expect(parseConfig(`${base}decisions_dir: docs/decisions/\n`).decisionsDir).toBe('docs/decisions');
+  });
+
   it('reads a decisions directory written with backslashes in POSIX form', () => {
     expect(parseConfig(`${base}decisions_dir: .\\docs\\decisions\n`).decisionsDir).toBe('docs/decisions');
   });
