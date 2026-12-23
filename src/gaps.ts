@@ -1,3 +1,4 @@
+import { mentions } from './completion.js';
 import { DEFAULTS } from './defaults.js';
 import { repoPath, within } from './history.js';
 import { anchor, type Block, excerpt, plain, type Section } from './markdown.js';
@@ -80,13 +81,16 @@ function openQuestions(section: Section): Block[] {
   return answered ? [] : [{ line: section.line, text: section.heading, listItem: false }];
 }
 
+const wordsOf = ({ document }: SourceDocument) =>
+  document.sections.flatMap(({ blocks }) => blocks.map((block) => block.text)).join('\n');
+
 /** Every place where a document says that something is not decided yet. */
 export function gapsIn(document: SourceDocument): Gap[] {
   const { file, source } = document;
   if (source === 'adr') {
     if (document.state === 'proposed') {
       const { statusLine: line, title: text } = document;
-      const paths = document.document.sections.flatMap(({ blocks }) => blocks.flatMap((block) => pathsIn(block.text)));
+      const paths = pathsIn(wordsOf(document));
       return [{ file, line, marker: 'proposed', text, paths }];
     }
     if (document.state !== 'accepted') return [];
@@ -141,9 +145,11 @@ export function openGaps(documents: SourceDocument[], items: Related[], config: 
   const wanted = ({ file }: SourceDocument) => folders.length === 0 || folders.some((path) => within(path, file));
   return documents.filter(wanted).flatMap((document) => {
     const gaps = gapsIn(document);
+    const drafted = document.source === 'adr' && document.state === 'proposed' ? wordsOf(document) : '';
+    const about = (item: Related, gap: Gap) => isAbout(item, gap, gaps) || mentions(drafted, item.id);
     return gaps.map((gap): OpenGap => {
       const { decider, because } = resolveRoute(config, { paths: gap.paths.length > 0 ? gap.paths : [gap.file] });
-      const related = items.filter((item) => item.state !== 'superseded' && isAbout(item, gap, gaps));
+      const related = items.filter((item) => item.state !== 'superseded' && about(item, gap));
       const state = STATES.find(([found]) => related.some((item) => item.state === found))?.[1] ?? 'open';
       return { ...gap, decider: decider.key, because, state, related };
     });

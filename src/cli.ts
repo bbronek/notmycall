@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs, promisify } from 'node:util';
 import { commandLine, DEPTH_VARIABLE } from './adapters.js';
+import { draftAdr, writeDraft } from './adr-draft.js';
 import { checkAgentAnswer } from './agents/answer.js';
 import { AGENT_TRANSPORT } from './agents/inbox.js';
 import {
@@ -1023,6 +1024,23 @@ async function gaps(args: string[]): Promise<number> {
   return 0;
 }
 
+async function adr(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { write: { type: 'boolean' } } });
+  const id = questionId(one('adr', '<id>', positionals));
+  const { config, decisions, context } = await records();
+  const decision = decisions.find((found) => found.id === id);
+  if (decision === undefined) throw new NotMyCallError(text('cli.show_missing', { id, bin: BIN }));
+  const draft = draftAdr(context.root, config, decision);
+  if (values.write) {
+    writeDraft(context.root, draft);
+    print([text('cli.adr_written', { file: draft.file })]);
+    return 0;
+  }
+  print([draft.markdown.trimEnd()]);
+  print(['', text('cli.adr_draft', { file: draft.file })], process.stderr);
+  return 0;
+}
+
 type AgentAnswerState = 'awaiting' | 'confirmed' | 'overturned' | 'decided';
 
 function agentAnswers({ waiting, unverified, verifiable }: BranchCheck): Decision[] {
@@ -1492,6 +1510,7 @@ async function ui(args: string[]): Promise<number> {
 }
 
 const COMMANDS = {
+  adr,
   answer,
   ask,
   cancel,

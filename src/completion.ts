@@ -5,7 +5,7 @@ import type { Decision } from './types.js';
 const DATED_ID = /^\d{4}-\d{2}-\d{2}-/;
 
 /** True when a document has the id of the decision, or, for an id that may be plain words, a link to its file. */
-function mentions(markdown: string, id: string): boolean {
+export function mentions(markdown: string, id: string): boolean {
   const named = DATED_ID.test(id) ? id : `${id}.md`;
   const literal = named.replace(/[^\w-]/g, '\\$&');
   return new RegExp(`(?<![\\w-])${literal}(?![\\w-])`).test(markdown);

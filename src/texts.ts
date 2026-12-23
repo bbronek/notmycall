@@ -7,6 +7,13 @@ export const TEXTS = {
   'adapter.output_too_long': '{command} printed more than {max} bytes.',
   'adapter.start': 'Cannot start {command}: {reason}',
   'adapter.timeout': '{command} gave no answer within {seconds} seconds.',
+  'adr.consequences': 'Write down what becomes easier and what becomes harder before this is accepted.',
+  'adr.considered': 'Options considered:',
+  'adr.exists': '{file} already records {id}.',
+  'adr.file_exists': '{file} is there already, so nothing was written.',
+  'adr.no_folder': '{file} names no ADRs. Add their folder under sources.adrs; {bin} doctor suggests it when there is one.',
+  'adr.not_decided': 'No person has decided {id}, or a newer decision replaced it, so there is nothing to write an ADR from.',
+  'adr.recorded': 'Decided by {person} on {date}, recorded in {link}.',
   'agent.answer_missing': 'option: required unless you escalate. Give an option number, or answer with text.',
   'agent.answered': '{agent} already answered {id}. Only its first answer counts, and its owner can still change it.',
   'agent.both': 'option, text: give one of them, not both.',
@@ -72,6 +79,8 @@ export const TEXTS = {
   'ci.verify_reaction_link': 'The evidence {evidence} links to a reply, but a reaction answers the question itself.',
   'ci.verify_reaction_note': 'The file records a note, but a reaction carries none.',
   'ci.verify_reaction_option': 'The file records no chosen option, but a reaction can only pick one.',
+  'cli.adr_draft': 'This is a draft for {file}. Add --write to create it.',
+  'cli.adr_written': 'Wrote {file} with the status proposed. Complete it, then accept it as you do with any ADR.',
   'cli.agent_handed': '{id} went to {person}, who answers it now.',
   'cli.agent_next':
     'Answer each with {bin} answer <id> <number or text> --agent {agent} --confidence <0 to 1> --reason ' +
@@ -311,6 +320,7 @@ export const TEXTS = {
     '  defer <id> <reason>   It cannot be decided yet\n' +
     '  cancel <id>           Withdraw it\n' +
     '  resolve <id>          The code now matches the answer that overturned an assumption\n' +
+    '  adr <id>              Draft an ADR from its answer\n' +
     '  sync                  Record the answers that came in\n\n' +
     'Setup\n' +
     '  init                  Write {config}, the agent rules and the MCP entry\n' +
@@ -854,6 +864,10 @@ export const TEXTS = {
   'ui.not_found': 'There is nothing here. Open the link that {bin} ui printed.',
   'ui.read_only': 'This page only shows. Start it with --as <person>, or set {variable}, to act on it.',
   'ui.token_missing': 'Open the link that {bin} ui printed. It carries the key to this page.',
+  'usage.adr':
+    'Usage: {bin} adr <id> [--write]\n\n' +
+    'Draft an ADR from a decision, in the format of the ADRs you have.\n\n' +
+    '  --write               Create the file, with the status proposed',
   'usage.answer':
     'Usage: {bin} answer <id> <number or text> [options]\n\n' +
     'Pick an option, or answer in your own words.\n\n' +
