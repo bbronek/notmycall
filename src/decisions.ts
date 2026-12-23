@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, posix, relative, sep } from 'node:path';
-import { Document, isMap, isSeq, parse, parseDocument } from 'yaml';
+import { Document, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { DEFAULTS } from './defaults.js';
 import {
   archivedRecords,
@@ -150,11 +150,23 @@ export interface DecisionRecord {
   decision: Decision;
 }
 
+function keepDigits(record: unknown): void {
+  for (const key of ['question', 'decision']) {
+    const value = isMap(record) && record.get(key, true);
+    if (isScalar(value) && typeof value.value === 'number') value.value = value.source;
+  }
+}
+
 function frontmatterOf(markdown: string): Record<string, unknown> | undefined {
   const [, yaml] = FRONTMATTER.exec(markdown) ?? [];
   if (yaml === undefined) return undefined;
+  const document = parseDocument(yaml);
+  if (document.errors.length > 0) return undefined;
+  keepDigits(document.contents);
+  const archived = isMap(document.contents) && document.contents.get('decisions', true);
+  if (isSeq(archived)) archived.items.forEach(keepDigits);
   try {
-    const data: unknown = parse(yaml);
+    const data: unknown = document.toJS();
     return isObject(data) ? data : undefined;
   } catch {
     return undefined;

@@ -210,6 +210,14 @@ describe('parseDecision', () => {
     expect(parseDecision(boolean, 'decisions/ship.md', MODIFIED)?.decision).toBe('true');
   });
 
+  it('keeps the digits of a question or decision that YAML takes for a number', () => {
+    const answer = (written: string) =>
+      parseDecision(`---\nquestion: 007\ndecision: ${written}\n---\n`, 'decisions/node.md', MODIFIED);
+    for (const written of ['3.10', '14.90', '0022', '1e3', '12345678901234567890']) {
+      expect(answer(written)).toMatchObject({ question: '007', decision: written });
+    }
+  });
+
   it('ignores a field of the wrong type and keeps the rest', () => {
     const markdown =
       '---\nquestion: Which database?\ndecision: Postgres\n' +
@@ -390,6 +398,14 @@ describe('DecisionLog', () => {
     const banner = { title: 'staging banner', question: STAGING_BANNER.question };
     expect(log.makeId(banner, new Date(STAGING_BANNER.askedAt!), () => true)).toBe(`${STAGING_BANNER.id}-2`);
     expect(log.write({ ...ASSUMED, id: STAGING_BANNER.id }, { exclusive: true })).toBeUndefined();
+  });
+
+  it('keeps the digits of an archived decision that YAML takes for a number', () => {
+    handWrite(
+      'archive/2027.md',
+      '---\narchive: 2027\ndecisions:\n  - id: 2027-01-05-python\n    question: Which Python?\n    decision: 3.10\n---\n',
+    );
+    expect(log.get('2027-01-05-python')?.decision).toBe('3.10');
   });
 
   it('reads an archived decision over its copy when both stand at the same point', () => {
