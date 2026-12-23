@@ -68,6 +68,8 @@ export interface FindRequest {
   kind?: string;
   paths?: string[];
   limit?: number;
+  /** The ids to search among, superseded decisions included. Without it, every decision that still holds. */
+  among?: ReadonlySet<string>;
   askedBy?: string;
 }
 
@@ -701,7 +703,7 @@ export class Engine {
       const route = this.route(session, query);
       const limit = request.limit ?? DEFAULTS.find.limit;
       const { minSharedTokens } = DEFAULTS.find;
-      const decisions = await this.search(session, query, route, { limit, minSharedTokens });
+      const decisions = await this.search(session, query, route, { limit, minSharedTokens, among: request.among });
       await this.event(session, 'find', { id: decisions[0]?.id, askedBy: request.askedBy ?? DEFAULTS.askedBy });
       const status = decisions.length > 0 ? 'found' : 'none';
       return { status, decisions, next: text(`next.${status}`) };
@@ -743,14 +745,17 @@ export class Engine {
     session: Session,
     request: Pick<AskRequest, 'question' | 'kind' | 'paths' | 'supersedes'>,
     route: Route,
-    { limit, minSharedTokens }: { limit: number; minSharedTokens: number },
+    { limit, minSharedTokens, among }: { limit: number; minSharedTokens: number; among?: ReadonlySet<string> },
   ): Promise<Related[]> {
     const decisions = session.log.list();
     const recorded = new Set(decisions.map(({ id }) => id));
     const open = (await session.tickets.list()).filter(({ id }) => !recorded.has(id));
-    const candidates = [...decisions, ...open].filter(({ id }) => id !== request.supersedes);
+    const candidates = [...decisions, ...open].filter(
+      ({ id }) => id !== request.supersedes && (among?.has(id) ?? true),
+    );
     const { question, kind, paths } = request;
-    const query = { text: question, kind, paths, area: route.area?.name, minSharedTokens, now: this.options.now() };
+    const [area, includeSuperseded, now] = [route.area?.name, among !== undefined, this.options.now()];
+    const query = { text: question, kind, paths, area, minSharedTokens, includeSuperseded, now };
     return findRelated(candidates, query, limit);
   }
 

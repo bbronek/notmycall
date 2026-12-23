@@ -893,7 +893,8 @@ async function log(args: string[]): Promise<number> {
     return 0;
   }
   const query = positionals.join(' ').trim();
-  let result = query === '' ? await engine().list() : await engine().find({ topic: query, askedBy: agent });
+  const request = { topic: query, among: kept, askedBy: agent };
+  let result = query === '' ? await engine().list() : await engine().find(request);
   if (kept !== undefined && result.status !== 'refused') {
     const decisions = result.decisions.filter(({ id }) => kept.has(id));
     const found = decisions.length > 0 ? 'found' : 'none';

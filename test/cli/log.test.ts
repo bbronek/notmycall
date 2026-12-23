@@ -104,6 +104,31 @@ describe('notmycall log', { timeout: 30_000 }, () => {
     });
   });
 
+  it('searches every decision the filters keep, however many others match the words better', () => {
+    repo = cliRepo(fixture('config', 'example.yml'));
+    const carts = Array.from({ length: 6 }, (_, n) =>
+      decision(`2027-02-0${n + 1}-cart-limit`, { question: 'How many items fit in a checkout cart?', decidedBy: 'sam' }),
+    );
+    const refunds = decision('2027-01-05-checkout-refunds', { question: 'Do we refund at checkout?' });
+    const replaced = decision('2027-01-04-checkout-refunds', {
+      question: 'Do we refund at checkout?',
+      status: 'superseded',
+      supersededBy: refunds.id,
+      decidedBy: 'alex',
+    });
+    for (const written of [...carts, refunds, replaced]) {
+      repo.write(`decisions/${written.id}.md`, renderDecision(written));
+    }
+    const ids = (...args: string[]) =>
+      (JSON.parse(notmycall('log', '--json', ...args).stdout) as { decisions: { id: string }[] }).decisions.map(
+        ({ id }) => id,
+      );
+
+    expect(ids('checkout', 'cart')).toHaveLength(5);
+    expect(ids('checkout', 'cart', '--by', 'priya')).toEqual([refunds.id]);
+    expect(ids('checkout', 'cart', '--status', 'superseded')).toEqual([replaced.id]);
+  });
+
   it('tells the story of one decision from its file, the event log of this clone and git', () => {
     repo = cliRepo(fixture('config', 'example.yml'));
     const id = '2027-01-12-guest-checkout';

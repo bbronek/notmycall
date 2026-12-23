@@ -6,6 +6,7 @@ export interface SearchQuery extends RouteQuery {
   text: string;
   area?: string;
   minSharedTokens: number;
+  includeSuperseded?: boolean;
   now: Date;
 }
 
@@ -80,7 +81,7 @@ export function findRelated(items: ReadonlyArray<Decision | Ticket>, query: Sear
   const words = new Set(tokenize(query.text));
   const paths = new Set(query.paths?.map(posixPath));
   const ranked = items.flatMap((item) => {
-    if ('status' in item && item.status === 'superseded') return [];
+    if ('status' in item && item.status === 'superseded' && !query.includeSuperseded) return [];
     const found = candidate(item, today);
     const shared = tokenize(found.text).filter((word) => words.has(word)).length;
     const sameKind = query.kind !== undefined && found.kind === query.kind;
