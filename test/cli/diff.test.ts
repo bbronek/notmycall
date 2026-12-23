@@ -55,6 +55,28 @@ describe('notmycall diff', { timeout: 30_000 }, () => {
     repo.git('tag', 'v0.2');
   }
 
+  it('reads the history of decisions kept in the root of the repo', () => {
+    repo = cliRepo('people:\n  alex: {}\ndefault: alex\ndecisions_dir: .\n');
+    repo.commit('Start');
+    repo.git('tag', 'start');
+    repo.write(`2027/02/${ranking.id}.md`, renderDecision(ranking));
+    repo.commit('Record the ranking');
+
+    for (const args of [
+      ['diff', 'start..HEAD'],
+      ['ci', '--base', 'start'],
+      ['log', ranking.id],
+      ['show', `${ranking.id}@HEAD`],
+      ['why', '2027'],
+    ]) {
+      const { status, stdout, stderr } = binary.run(repo.root, args);
+      expect({ args, status, stderr }).toEqual({ args, status: 0, stderr: '' });
+      expect(stdout).toContain(ranking.id);
+    }
+    expect(binary.run(repo.root, ['log', ranking.id]).stdout).toContain('Record the ranking');
+    expect(binary.run(repo.root, ['why', '2027']).stdout).toContain(`(${ranking.id})`);
+  });
+
   it('lists the decisions two refs differ on, grouped by what happened to them', () => {
     releases();
     expect(binary.run(repo.root, ['diff', 'v0.1..v0.2'])).toEqual({

@@ -71,6 +71,8 @@ export function repoPath(path: string): string {
   return posix === '.' ? '' : posix;
 }
 
+const decisionsPathspec = (dir: string) => ['--', repoPath(dir) || '.'];
+
 const globs = (area: Area) => picomatch(area.paths, { dot: true, windows: false });
 
 function inArea(config: Pick<Config, 'areas'>, decision: Decision, name: string): boolean {
@@ -297,9 +299,9 @@ async function commitsBehind(context: GitContext, path: string): Promise<Changed
 }
 
 function decisionsIn(files: string[], decisionsDir: string, known: Set<string>): string[] {
-  const dir = `${repoPath(decisionsDir)}/`;
+  const dir = repoPath(decisionsDir);
   const ids = files
-    .filter((file) => file.startsWith(dir) && file.endsWith('.md'))
+    .filter((file) => within(dir, file) && file.endsWith('.md'))
     .map((file) => posix.basename(file, '.md'))
     .filter((id) => known.has(id));
   return [...new Set(ids)];
@@ -342,7 +344,7 @@ const withoutFiles = ({ files: _files, ...commit }: ChangedCommit): Commit => co
 
 function commitsWithIdLine(decision: Decision, { git: runGit, root, decisionsDir }: GitContext) {
   const pickaxe = ['--name-only', '--pickaxe-regex', `-Sid: ${decision.id}[[:space:]]*$`];
-  return log(runGit, root, [...pickaxe, '--', repoPath(decisionsDir)]);
+  return log(runGit, root, [...pickaxe, ...decisionsPathspec(decisionsDir)]);
 }
 
 function filesNamedFor(decision: Decision, commits: ChangedCommit[]): string[] {
@@ -417,15 +419,15 @@ export async function branchChanges(
   } catch {
     throw await baseProblem(runGit, root, base);
   }
-  const dir = repoPath(context.decisionsDir);
-  const archive = `${dir}/${DEFAULTS.compact.archiveDir}/`;
-  const diff = ['diff', '--name-status', '-z', '--no-renames', start, 'HEAD', '--', dir];
+  const archive = archiveFolder(context.decisionsDir);
+  const pathspec = decisionsPathspec(context.decisionsDir);
+  const diff = ['diff', '--name-status', '-z', '--no-renames', start, 'HEAD', ...pathspec];
   const fields = (await runGit(diff, root)).split('\0');
   const archives: string[] = [];
   const touched: { status: string; id: string }[] = [];
   for (let i = 0; i + 1 < fields.length; i += 2) {
     const [status, file] = [fields[i]!, fields[i + 1]!];
-    if (file.startsWith(archive)) {
+    if (within(archive, file)) {
       if (status !== 'D') archives.push(file);
     } else if (file.endsWith('.md')) {
       touched.push({ status, id: posix.basename(file, '.md') });
@@ -503,15 +505,16 @@ async function branchPoint(runGit: Git, root: string, labels: { from: string; to
   }
 }
 
+const archiveFolder = (decisionsDir: string) => posix.join(repoPath(decisionsDir), DEFAULTS.compact.archiveDir);
+
 export function isArchive(file: string, decisionsDir: string): boolean {
-  const archives = `${repoPath(decisionsDir)}/${DEFAULTS.compact.archiveDir}`;
-  return posix.dirname(file) === archives && /^\d{4}\.md$/.test(posix.basename(file));
+  return posix.dirname(file) === archiveFolder(decisionsDir) && /^\d{4}\.md$/.test(posix.basename(file));
 }
 
 async function changedFiles({ git: runGit, root, decisionsDir }: GitContext, from: string, to: string | undefined) {
-  const dir = repoPath(decisionsDir);
-  const diff = ['diff', '--name-only', '-z', '--no-renames', from, ...(to ? [to] : []), '--', dir];
-  const others = ['ls-files', '-z', '--others', '--exclude-standard', '--', dir];
+  const dir = decisionsPathspec(decisionsDir);
+  const diff = ['diff', '--name-only', '-z', '--no-renames', from, ...(to ? [to] : []), ...dir];
+  const others = ['ls-files', '-z', '--others', '--exclude-standard', ...dir];
   const tracked = names(await runGit(diff, root));
   const untracked = to ? [] : names(await runGit(others, root));
   return [...new Set([...tracked, ...untracked])].filter((file) => file.endsWith('.md'));
@@ -598,7 +601,8 @@ export async function decisionAt(id: string, ref: string, context: GitContext): 
   if ((await repoState(runGit, root)) === 'outside') throw new NotMyCallError(text('history.ref_outside_git', { ref }));
   const commit = await commitAt(runGit, root, ref);
   const dir = repoPath(context.decisionsDir);
-  const files = names(await runGit(['ls-tree', '-r', '-z', '--name-only', commit.sha, '--', dir], root));
+  const listing = ['ls-tree', '-r', '-z', '--name-only', commit.sha, ...decisionsPathspec(dir)];
+  const files = names(await runGit(listing, root));
   const candidates = files.filter((file) => posix.basename(file) === `${id}.md` || isArchive(file, dir));
   for (const file of ownFilesFirst(candidates, dir)) {
     const read = await content(context, file, commit);
